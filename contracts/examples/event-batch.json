@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 1,
+  "runId": "11111111-1111-4111-8111-111111111111",
+  "attemptId": "22222222-2222-4222-8222-222222222222",
+  "firstSequence": 1,
+  "lastSequence": 1,
+  "events": [
+    {
+      "schemaVersion": 1,
+      "runId": "11111111-1111-4111-8111-111111111111",
+      "attemptId": "22222222-2222-4222-8222-222222222222",
+      "eventId": "11111111-1111-4111-8111-111111111111:22222222-2222-4222-8222-222222222222:1",
+      "source": "SUMO",
+      "sequence": 1,
+      "simTimeMs": 3600000,
+      "availableClockMs": 3601000,
+      "capturedAtUtc": "2026-12-06T12:00:00Z",
+      "kind": "VEHICLE_OBSERVATION",
+      "payload": {
+        "vehicleInstanceId": "33333333-3333-4333-8333-333333333333",
+        "tripExecutionId": null,
+        "patternId": null,
+        "position": {
+          "longitude": -7.5898,
+          "latitude": 33.5731
+        },
+        "speedMps": 6,
+        "occupancy": 76,
+        "capacity": 100,
+        "nextPatternStopId": null,
+        "operationalState": "IN_SERVICE",
+        "qualityFlags": []
+      },
+      "payloadSha256": "acf0831e7df1a9996844d9ad6c15589dc52383e8058ae54f8428ac450ddbdc9e"
+    }
+  ],
+  "batchSha256": "6aef74fbbccde1e820dc994929d46499c16ac76eb918c72094af53b37a8cb0c4"
+}

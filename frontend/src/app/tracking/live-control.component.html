@@ -1,0 +1,520 @@
+<section class="control-workspace" aria-labelledby="control-title">
+  <header class="control-header">
+    <div class="header-copy">
+      <h1 id="control-title">Poste de contrôle</h1>
+      <p>
+        Plan CasaBus Alsa · {{ coveredLines().size || 62 }} lignes ·
+        {{ fleet.context()?.engineLabel || (fleet.context()?.sumoActive ? 'Eclipse SUMO 1.29.0 · TraCI actif' : 'Initialisation SUMO…') }}
+      </p>
+    </div>
+
+    <div class="scenario-controls" aria-label="Plan horaire et variations de voirie">
+      <div class="regime-group" role="group" aria-label="Régime horaire">
+        @for (sc of scenarios(); track sc.id) {
+          <button
+            type="button"
+            class="regime-btn"
+            [attr.aria-pressed]="activeScenarioId() === sc.id"
+            [disabled]="fleet.switchingScenario()"
+            [title]="sc.description"
+            (click)="chooseScenario(sc.id)"
+          >
+            @if (sc.id === 'morning_peak') {
+              <svg lucideSunrise aria-hidden="true"></svg>
+            } @else if (sc.id === 'midday') {
+              <svg lucideSun aria-hidden="true"></svg>
+            } @else {
+              <svg lucideSunset aria-hidden="true"></svg>
+            }
+            <span>{{ shortScenarioLabel(sc.id) }}</span>
+          </button>
+        }
+      </div>
+
+      <button
+        type="button"
+        class="seed-btn"
+        [disabled]="fleet.switchingScenario()"
+        title="Générer une nouvelle variation aléatoire de congestion sur les axes"
+        (click)="randomizeSeed()"
+      >
+        <svg lucideShuffle aria-hidden="true"></svg>
+        <span class="tabular">Graine #{{ activeSeed() }}</span>
+      </button>
+    </div>
+
+    <div class="header-telemetry">
+      <div class="run-context" aria-label="Indicateurs de flotte">
+        <span>
+          <b>Flotte</b>
+          <span class="tabular">{{ vehicles().length }} bus</span>
+        </span>
+        <span>
+          <b>Retards &gt;2m</b>
+          <span class="tabular" [class.has-delays]="delayedFleetCount() > 0">{{ delayedFleetCount() }}</span>
+        </span>
+        <span>
+          <b>Horloge</b>
+          <span class="tabular clock-val">{{ clock(fleet.snapshot()?.simTimeMs) }}</span>
+        </span>
+      </div>
+
+      <div class="run-status" [class.is-live]="isLive()" role="status">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>{{ simulatorMessage() }}</span>
+      </div>
+    </div>
+  </header>
+
+  <div class="work-grid" [class.directory-hidden]="!listOpen()" [class.inspector-hidden]="!inspectorOpen()">
+    <aside id="live-directory" class="directory" aria-label="Sélection opérationnelle">
+      <div class="panel-tools">
+        <button
+          type="button"
+          [attr.aria-expanded]="listOpen()"
+          aria-controls="live-directory"
+          [attr.title]="listOpen() ? 'Réduire l’explorateur' : 'Ouvrir l’explorateur'"
+          (click)="toggleList()"
+        >
+          @if (listOpen()) {
+            <svg lucidePanelLeftClose aria-hidden="true"></svg>
+            <span>Réseau · {{ coveredLines().size || 62 }} lignes</span>
+          } @else {
+            <svg lucidePanelLeftOpen aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
+
+      @if (listOpen()) {
+        <div class="directory-switch" role="tablist" aria-label="Éléments du réseau">
+          <button type="button" role="tab" [attr.aria-selected]="listMode() === 'lines'" (click)="listMode.set('lines')">
+            Lignes <span class="tab-count tabular">{{ visibleLines().length }}</span>
+          </button>
+          <button type="button" role="tab" [attr.aria-selected]="listMode() === 'vehicles'" (click)="listMode.set('vehicles')">
+            Véhicules <span class="tab-count tabular">{{ visibleVehicles().length }}</span>
+          </button>
+        </div>
+
+        @if (listMode() === 'lines') {
+          <div class="directory-search">
+            <label class="sr-label" for="live-line-query">Rechercher une ligne</label>
+            <div class="search-box">
+              <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
+              <input
+                id="live-line-query"
+                type="search"
+                [value]="query()"
+                (input)="query.set($any($event.target).value)"
+                placeholder="Numéro ou terminus…"
+              />
+              @if (query()) {
+                <button type="button" class="clear-btn" aria-label="Effacer la recherche" (click)="query.set('')">
+                  <svg lucideX aria-hidden="true"></svg>
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="directory-list">
+            <button class="all-lines" type="button" [attr.aria-pressed]="chosenLine() === ''" (click)="selectLine('')">
+              <svg lucideLayers aria-hidden="true"></svg>
+              <span>Vue réseau · Toutes les lignes</span>
+              <strong class="tabular">{{ vehicles().length }}</strong>
+            </button>
+
+            @if (!networkAllowed()) {
+              <p class="quiet-message">Votre compte dispose du suivi de la simulation.</p>
+            } @else if (directoryState() === 'error') {
+              <p class="quiet-message" role="alert">Le catalogue est indisponible.</p>
+            } @else if (directoryState() === 'loading') {
+              <p class="quiet-message" role="status">Chargement des lignes…</p>
+            } @else {
+              @for (line of visibleLines(); track line.id) {
+                <button class="directory-row" type="button" [attr.aria-pressed]="chosenLine() === line.id" (click)="selectLine(line.id)">
+                  <span class="line-token tabular">{{ label(line) }}</span>
+                  <span class="row-copy">
+                    <strong>{{ line.name }}</strong>
+                    <small class="tabular">
+                      {{ vehicleCountForLine(line.id) }} bus actifs
+                    </small>
+                  </span>
+                  @if (lineHasDelay(line.id)) {
+                    <span class="delay-indicator" title="Retard > 2 min observé sur cette ligne" aria-label="Retard observé"></span>
+                  }
+                </button>
+              } @empty {
+                <p class="quiet-message">Aucune ligne trouvée.</p>
+              }
+            }
+          </div>
+        } @else {
+          <div class="directory-search">
+            <label class="sr-label" for="live-vehicle-query">Rechercher un véhicule</label>
+            <div class="search-box">
+              <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
+              <input
+                id="live-vehicle-query"
+                type="search"
+                [value]="vehicleQuery()"
+                (input)="vehicleQuery.set($any($event.target).value)"
+                placeholder="Ligne ou n° de bus…"
+              />
+              @if (vehicleQuery()) {
+                <button type="button" class="clear-btn" aria-label="Effacer la recherche" (click)="vehicleQuery.set('')">
+                  <svg lucideX aria-hidden="true"></svg>
+                </button>
+              }
+            </div>
+            <div class="status-filter" role="group" aria-label="Filtrer par état de ponctualité">
+              <button type="button" [attr.aria-pressed]="vehicleStatusFilter() === 'all'" (click)="vehicleStatusFilter.set('all')">Tous</button>
+              <button type="button" [attr.aria-pressed]="vehicleStatusFilter() === 'delayed'" (click)="vehicleStatusFilter.set('delayed')">En retard</button>
+              <button type="button" [attr.aria-pressed]="vehicleStatusFilter() === 'ontime'" (click)="vehicleStatusFilter.set('ontime')">À l’heure</button>
+            </div>
+          </div>
+
+          <div class="directory-list">
+            @if (chosenLine()) {
+              <button class="all-lines" type="button" (click)="selectLine('')">
+                <svg lucideLayers aria-hidden="true"></svg>
+                <span>Afficher toute la flotte ({{ vehicles().length }})</span>
+              </button>
+            }
+            @for (vehicle of visibleVehicles(); track vehicle.vehicleInstanceId) {
+              <button
+                class="directory-row"
+                type="button"
+                [attr.aria-pressed]="chosenVehicle() === vehicle.vehicleInstanceId"
+                (click)="selectVehicle(vehicle.vehicleInstanceId)"
+              >
+                <span class="line-token tabular">{{ vehicle.line }}</span>
+                <span class="row-copy">
+                  <strong>{{ vehicle.physicalBus }}</strong>
+                  <small class="tabular">
+                    {{ vehicle.stale || !isLive() ? 'Dernière position' : speed(vehicle) + ' km/h · ' + loadPercent(vehicle) + '%' }}
+                  </small>
+                </span>
+                <span class="row-delay tabular" [class]="'tone-' + deviationTone(vehicle.delayS)">
+                  {{ (vehicle.delayS ?? 0) > 60 ? '+' + Math.round((vehicle.delayS ?? 0) / 60) + 'm' : 'OK' }}
+                </span>
+              </button>
+            } @empty {
+              <p class="quiet-message">{{ isLive() ? 'Aucun véhicule dans cette sélection.' : simulatorMessage() + '.' }}</p>
+            }
+          </div>
+        }
+      }
+    </aside>
+
+    <div class="operating-map">
+      <app-route-map
+        [fullHeight]="true"
+        [overviewMode]="!chosenLine()"
+        [animateVehicles]="isLive()"
+        [routes]="displayRoutes()"
+        [vehicles]="markers()"
+        [satelliteStyleUrl]="satelliteStyleUrl()"
+        [terrainUrl]="terrainUrl()"
+        [selectedVehicleId]="chosenVehicle()"
+        [followVehicle]="followingMarker()"
+        [focusedStop]="stopSelection()"
+        (selectVehicle)="selectVehicle($event)"
+        (selectStop)="setStop($event)"
+        (manualPan)="following.set(false)"
+      >
+        @if (selectedVehicle(); as vehicle) {
+          <div map-overlay class="map-follow-hud" role="region" aria-label="Suivi du véhicule sélectionné">
+            <div class="hud-identity">
+              <span class="line-token is-active tabular">{{ vehicle.line }}</span>
+              <div class="hud-meta">
+                <strong>{{ vehicle.physicalBus }}</strong>
+                <span class="tabular">
+                  {{ speed(vehicle) }} km/h · {{ vehicle.occupancy ?? '—' }}/{{ vehicle.capacity }} pax ·
+                  <b [class]="'tone-' + deviationTone(vehicle.delayS)">{{ deviationLabel(vehicle.delayS) }}</b>
+                </span>
+              </div>
+            </div>
+
+            <div class="hud-actions">
+              <div class="hud-steppers">
+                <button type="button" title="Bus précédent" aria-label="Bus précédent" (click)="stepVehicle(-1)">
+                  <svg lucideChevronLeft aria-hidden="true"></svg>
+                </button>
+                <button type="button" title="Bus suivant" aria-label="Bus suivant" (click)="stepVehicle(1)">
+                  <svg lucideChevronRight aria-hidden="true"></svg>
+                </button>
+              </div>
+
+              <button
+                type="button"
+                class="hud-follow-btn"
+                [attr.aria-pressed]="following()"
+                [disabled]="!isLive() || vehicle.stale"
+                (click)="following.set(!following())"
+              >
+                <svg lucideCrosshair aria-hidden="true"></svg>
+                <span>{{ following() ? 'Suivi actif' : 'Suivre' }}</span>
+              </button>
+
+              @if (chosenLine()) {
+                <button type="button" class="hud-ghost-btn" (click)="selectLine('')">Vue réseau</button>
+              }
+
+              <button type="button" class="hud-close-btn" title="Désélectionner" aria-label="Désélectionner le bus" (click)="selectVehicle('')">
+                <svg lucideX aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+        } @else if (selectedLine(); as line) {
+          <div map-overlay class="map-follow-hud" role="region" aria-label="Navigation sur la ligne">
+            <div class="hud-identity">
+              <span class="line-token is-active tabular">{{ label(line) }}</span>
+              <div class="hud-meta">
+                <strong>{{ line.name }}</strong>
+                <span class="tabular">{{ lineActiveVehicles().length }} bus en circulation sur cette ligne</span>
+              </div>
+            </div>
+            <div class="hud-actions">
+              @if (lineActiveVehicles().length) {
+                <button type="button" class="hud-follow-btn" (click)="followFirstOnLine()">
+                  <svg lucideBusFront aria-hidden="true"></svg>
+                  <span>Suivre 1er bus</span>
+                </button>
+              }
+              <button type="button" class="hud-ghost-btn" (click)="selectLine('')">Vue réseau (62)</button>
+            </div>
+          </div>
+        }
+      </app-route-map>
+    </div>
+
+    <aside id="live-inspector" class="inspector" aria-label="Détails opérationnels">
+      <div class="panel-tools">
+        <button
+          type="button"
+          [attr.aria-expanded]="inspectorOpen()"
+          aria-controls="live-inspector"
+          [attr.title]="inspectorOpen() ? 'Réduire l’inspecteur' : 'Ouvrir l’inspecteur'"
+          (click)="toggleInspector()"
+        >
+          @if (inspectorOpen()) {
+            <svg lucidePanelRightClose aria-hidden="true"></svg>
+            <span>Inspecteur</span>
+          } @else {
+            <svg lucidePanelRightOpen aria-hidden="true"></svg>
+          }
+        </button>
+      </div>
+
+      @if (inspectorOpen()) {
+        <div class="inspector-body">
+          @if (selectedVehicle(); as vehicle) {
+            <div class="inspector-head">
+              <div class="head-meta">
+                <span class="line-token is-active tabular">{{ vehicle.line }}</span>
+                <p [class]="'tone-' + deviationTone(vehicle.delayS)">{{ vehicleState(vehicle) }} · {{ deviationLabel(vehicle.delayS) }}</p>
+              </div>
+              <h2 #inspectorHeading tabindex="-1">{{ vehicle.physicalBus }}</h2>
+            </div>
+
+            <div class="vehicle-actions">
+              <button
+                type="button"
+                class="follow-btn"
+                [attr.aria-pressed]="following()"
+                [disabled]="!isLive() || vehicle.stale"
+                (click)="following.set(!following())"
+              >
+                <svg lucideCrosshair aria-hidden="true"></svg>
+                <span>{{ following() ? 'Arrêter le suivi' : 'Suivre sur la carte' }}</span>
+              </button>
+              @if (!fullVehicle()) {
+                <a class="vehicle-link" [href]="'#controle/vehicule/' + vehicle.vehicleInstanceId">Fiche dédiée</a>
+              }
+            </div>
+
+            <dl class="vehicle-facts">
+              <div>
+                <dt>Vitesse</dt>
+                <dd class="tabular">{{ speed(vehicle) }} <small>km/h</small></dd>
+              </div>
+              <div>
+                <dt>Horodatage</dt>
+                <dd class="tabular">{{ clock(vehicle.observedSimTimeMs) }}</dd>
+              </div>
+              <div>
+                <dt>Charge à bord</dt>
+                <dd class="tabular">
+                  {{ vehicle.occupancy ?? '—' }} <small>/ {{ vehicle.capacity }}</small>
+                  <div class="load-bar" aria-hidden="true">
+                    <span [style.width.%]="loadPercent(vehicle)" [class.high]="loadPercent(vehicle) >= 80"></span>
+                  </div>
+                </dd>
+              </div>
+              <div>
+                <dt>Dernier départ</dt>
+                <dd class="tabular">{{ clock(detailData()?.lastDepartureSimTimeMs) }}</dd>
+              </div>
+            </dl>
+
+            <div class="next-stop">
+              <h3>Prochain arrêt</h3>
+              <p>{{ nextStop()?.name || 'Arrêt indisponible' }}</p>
+              <small>ETA indisponible · modèle non qualifié</small>
+            </div>
+
+            @if (detailData(); as detail) {
+              <section class="stop-progress-section" aria-label="Progression du parcours">
+                <h3>Progression du parcours</h3>
+                <ol class="stop-progress">
+                  @for (stop of detail.stops; track stop.patternStopId) {
+                    <li
+                      [class.reached]="detail.progressIndex != null && stop.index <= detail.progressIndex"
+                      [attr.aria-current]="stop.patternStopId === vehicle.nextPatternStopId ? 'step' : null"
+                    >
+                      <span class="stop-point" aria-hidden="true"></span>
+                      <div class="stop-row-copy">
+                        <span class="stop-row-name">{{ stop.name }}</span>
+                        @if (stop.patternStopId === vehicle.nextPatternStopId) {
+                          <small class="tone-info">Prochain arrêt</small>
+                        } @else if (stop.observedDepartureSimTimeMs != null) {
+                          <small [class]="'tone-' + deviationTone(stop.departureDeviationS)">
+                            Observé · {{ deviationLabel(stop.departureDeviationS) }}
+                          </small>
+                        }
+                      </div>
+                    </li>
+                  }
+                </ol>
+              </section>
+            } @else if (detail.isLoading()) {
+              <p class="quiet-message" role="status">Chargement du parcours…</p>
+            } @else if (detail.error()) {
+              <p class="quiet-message" role="alert">Progression du parcours indisponible.</p>
+            }
+          } @else if (selectedLine(); as line) {
+            <div class="inspector-head">
+              <div class="head-meta">
+                <span class="line-token is-active tabular">{{ label(line) }}</span>
+                <p>{{ lineActiveVehicles().length }} bus actifs sur la ligne</p>
+              </div>
+              <h2>{{ line.name }}</h2>
+            </div>
+
+            @if (lineActiveVehicles().length) {
+              <section class="line-buses-section" aria-label="Bus en circulation sur la ligne">
+                <h3>Flotte en service · Cliquer pour suivre</h3>
+                <div class="line-buses-grid">
+                  @for (bus of lineActiveVehicles(); track bus.vehicleInstanceId) {
+                    <button type="button" class="line-bus-card" (click)="selectVehicle(bus.vehicleInstanceId, true)">
+                      <div class="bus-card-top">
+                        <strong>{{ bus.physicalBus }}</strong>
+                        <span class="tabular" [class]="'tone-' + deviationTone(bus.delayS)">
+                          {{ (bus.delayS ?? 0) > 60 ? '+' + Math.round((bus.delayS ?? 0) / 60) + 'm' : 'OK' }}
+                        </span>
+                      </div>
+                      <div class="bus-card-meta tabular">
+                        <span>{{ speed(bus) }} km/h</span>
+                        <span>{{ loadPercent(bus) }}% charge</span>
+                      </div>
+                    </button>
+                  }
+                </div>
+              </section>
+            }
+
+            @if (patterns().length) {
+              <div class="inspector-picker">
+                <app-choice-picker
+                  label="Sens ou variante"
+                  [choices]="patternLabels()"
+                  [selected]="variantIndex()"
+                  (change)="selectPattern($event)"
+                />
+              </div>
+            }
+
+            @if (displayRoutes()[0]; as route) {
+              <section class="stop-progress-section" aria-label="Arrêts du parcours">
+                <h3>Arrêts du parcours · {{ route.pattern.stops.length }}</h3>
+                <ol class="stop-progress">
+                  @for (stop of route.pattern.stops; track $index) {
+                    <li [attr.aria-current]="stopSelection()?.index === $index ? 'step' : null">
+                      <span class="stop-point" aria-hidden="true"></span>
+                      <button type="button" class="stop-link-btn" (click)="setStop({ route: route, index: $index })">
+                        {{ stop.name }}
+                      </button>
+                    </li>
+                  }
+                </ol>
+              </section>
+            }
+          } @else {
+            <div class="overview-inspector">
+              <div class="inspector-head">
+                <div class="head-meta">
+                  <span class="line-token is-active">RÉSEAU</span>
+                  <p class="tabular">Graine #{{ activeSeed() }}</p>
+                </div>
+                <h2>{{ activeScenarioMeta()?.label || 'Plan par défaut' }}</h2>
+              </div>
+
+              @if (activeScenarioMeta()?.description; as desc) {
+                <p class="overview-desc">{{ desc }}</p>
+              }
+
+              <dl class="vehicle-facts">
+                <div>
+                  <dt>Lignes couvertes</dt>
+                  <dd class="tabular">{{ coveredLines().size || 62 }}</dd>
+                </div>
+                <div>
+                  <dt>Bus en circulation</dt>
+                  <dd class="tabular">{{ vehicles().length }}</dd>
+                </div>
+                <div>
+                  <dt>Vitesse moyenne</dt>
+                  <dd class="tabular">{{ avgFleetSpeedKmh() }} <small>km/h</small></dd>
+                </div>
+                <div>
+                  <dt>Retards &gt; 2 min</dt>
+                  <dd class="tabular" [class.tone-warn]="delayedFleetCount() > 0">{{ delayedFleetCount() }}</dd>
+                </div>
+              </dl>
+
+              <div class="engine-note">
+                <strong>Moteur &amp; Historique DB</strong>
+                <p>
+                  @if (fleet.context()?.sumoActive) {
+                    {{ fleet.context()?.engineLabel || 'Eclipse SUMO 1.29.0 (TraCI)' }} connecté. Télémétrie enregistrée en base {{ fleet.context()?.storageLabel || 'SQLite locale' }}.
+                  } @else {
+                    Démarrage du processus Eclipse SUMO 1.29.0 / TraCI…
+                  }
+                </p>
+              </div>
+
+              @if (busiestLines().length) {
+                <section class="busy-lines-section">
+                  <h3>Lignes les plus sollicitées</h3>
+                  <div class="busy-lines-list">
+                    @for (item of busiestLines(); track item.lineId) {
+                      <button type="button" class="busy-line-row" (click)="selectLine(item.lineId)">
+                        <span class="line-token tabular">{{ item.lineId }}</span>
+                        <span class="busy-copy">
+                          <strong>{{ item.name }}</strong>
+                          <small class="tabular">{{ item.count }} bus · {{ item.avgLoad }}% charge</small>
+                        </span>
+                        @if (item.delayed > 0) {
+                          <span class="busy-delay tabular">{{ item.delayed }} ret.</span>
+                        }
+                      </button>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          }
+        </div>
+      }
+    </aside>
+  </div>
+</section>

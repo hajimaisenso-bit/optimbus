@@ -1,0 +1,107 @@
+@font-face {
+  font-family: Manrope;
+  src: url('/design-assets/fonts/Manrope.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  --ct-canvas: #f6f7f5;
+  --ct-surface: #ffffff;
+  --ct-surface-subtle: #fafbfa;
+  --ct-muted: #eef0ed;
+  --ct-border: #dde1de;
+  --ct-border-strong: #c2c8c4;
+  --ct-ink: #20252a;
+  --ct-ink-muted: #5a6468;
+  --ct-rail: #20262b;
+  --ct-rail-hover: #2c343a;
+  --ct-rail-border: #333c42;
+  --ct-yellow: #f5c400;
+  --ct-yellow-hover: #e2b500;
+  --ct-yellow-pale: #fff6cd;
+  --ct-yellow-ink: #6e5200;
+  --ct-ok: #14765a;
+  --ct-ok-pale: #e8f5ef;
+  --ct-warn: #a85a16;
+  --ct-warn-pale: #fcf1e3;
+  --ct-crit: #b52d3d;
+  --ct-crit-pale: #fcebed;
+  --ct-info: #286395;
+  --ct-radius-sm: 4px;
+  --ct-radius-md: 6px;
+  --ct-radius-lg: 8px;
+
+  font-family: Manrope, system-ui, -apple-system, sans-serif;
+  color: var(--ct-ink);
+  background: var(--ct-canvas);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background: var(--ct-canvas);
+  color: var(--ct-ink);
+  font-family: Manrope, system-ui, -apple-system, sans-serif;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+dl,
+dd,
+figure {
+  margin: 0;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+a {
+  color: var(--ct-info);
+}
+
+:focus-visible {
+  outline: 2px solid var(--ct-info);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--ct-yellow);
+  color: var(--ct-ink);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c2c8c4 transparent;
+}

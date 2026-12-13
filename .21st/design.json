@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "project": {
+    "name": "casatransit",
+    "productType": null,
+    "stack": []
+  },
+  "sources": {
+    "tokens": [],
+    "components": [],
+    "assets": [],
+    "instructions": [
+      "DESIGN.md",
+      "AGENTS.md"
+    ]
+  },
+  "design": {
+    "colorMode": "unknown",
+    "colors": {},
+    "typography": {},
+    "spacing": {},
+    "radius": {},
+    "shadows": {},
+    "motion": {},
+    "density": "unknown"
+  },
+  "components": {
+    "installed": [],
+    "preferredPrimitives": [],
+    "patterns": []
+  },
+  "constraints": {
+    "must": [],
+    "avoid": []
+  },
+  "decisions": [
+    {
+      "decision": "Poste de contrôle uses a compact map-led operations workspace",
+      "files": ["frontend/src/app/tracking/live-control.component.html", "frontend/src/app/tracking/live-control.component.css"],
+      "rationale": "Preserve real product hierarchy: context header, monitored-line explorer, central MapLibre surface, vehicle inspector, and resizable analytical drawer."
+    },
+    {
+      "decision": "Left and right panels collapse to 48px icon rails",
+      "files": ["frontend/src/app/tracking/live-control.component.html", "frontend/src/app/tracking/live-control.component.css"],
+      "rationale": "The operator needs to reclaim the map or inspector without leaving the workspace."
+    },
+    {
+      "decision": "The bottom drawer exposes ladder, time-space, headway and events with honest unavailable states",
+      "files": ["frontend/src/app/tracking/live-control.component.html", "frontend/src/app/tracking/live-control.component.ts"],
+      "rationale": "No synthetic chart values or unavailable ETA/headway/trajectory data are displayed as live numbers."
+    }
+  ],
+  "evidence": [
+    {
+      "fact": "project.instructions",
+      "source": "AGENTS.md"
+    },
+    {
+      "fact": "project.instructions",
+      "source": "DESIGN.md"
+    }
+  ],
+  "generatedAt": "2026-12-13T08:59:52.672Z"
+}

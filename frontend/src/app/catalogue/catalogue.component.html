@@ -1,0 +1,293 @@
+<main id="catalogue" class="atlas-workspace">
+  <header class="atlas-header">
+    <div class="header-title">
+      <h1>Carte du réseau</h1>
+      <p class="header-meta">{{ preview() || historical() ? 'Réseau historique' : 'Casablanca' }} · {{ feedPeriod() }}</p>
+    </div>
+
+    <div class="header-right">
+      @if (selectedLine(); as line) {
+        <div class="active-route-banner">
+          <span class="route-code is-active">{{ line.publicCode || line.id }}</span>
+          <div class="active-route-copy">
+            <h2 #detailHeading tabindex="-1">{{ line.name }}</h2>
+            @if (pattern(); as current) {
+              <p>Vers {{ (current.destination || current.stops.at(-1)?.name || 'Terminus').replace(/^Terminus /i, '') }} · {{ current.stops.length }} arrêts</p>
+            }
+          </div>
+        </div>
+      }
+      @if (versionLabels().length > 1) {
+        <div class="version-picker">
+          <app-choice-picker
+            label="Version du réseau"
+            [choices]="versionLabels()"
+            [selected]="selectedVersion()"
+            (change)="versionChange.emit($event)"
+          />
+        </div>
+      }
+    </div>
+  </header>
+
+  <div class="atlas-grid">
+    <aside class="directory-pane" aria-labelledby="lines-title">
+      <div class="pane-head">
+        <div class="pane-title-row">
+          <h2 id="lines-title">Lignes</h2>
+          <span class="pane-count tabular">{{ filteredLines().length }}</span>
+        </div>
+        @if (!preview() && pinned().length) {
+          <button type="button" class="clear-pins-btn" (click)="clearPins()">
+            Effacer comparaison ({{ pinned().length }})
+          </button>
+        }
+      </div>
+
+      <label class="search-field">
+        <svg class="search-icon" lucideSearch aria-hidden="true"></svg>
+        <input
+          #search
+          type="search"
+          aria-label="Rechercher une ligne ou une destination"
+          placeholder="Numéro ou destination…"
+          [value]="query()"
+          (input)="setFilter(search.value)"
+          (keydown.escape)="setFilter('')"
+        />
+        @if (query()) {
+          <button type="button" class="clear-search" aria-label="Effacer la recherche" (click)="setFilter('')">
+            <svg lucideX aria-hidden="true"></svg>
+          </button>
+        }
+      </label>
+
+      @if (pinError()) {
+        <p role="alert" class="panel-message is-error">{{ pinError() }}</p>
+      }
+
+      <div class="line-list">
+        @for (line of filteredLines(); track line.id) {
+          <div class="line-entry" [class.is-selected]="selectedLine()?.id === line.id">
+            <a
+              class="line-row"
+              [href]="preview() ? '#catalogue' : lineUrl(line)"
+              [class.selected]="selectedLine()?.id === line.id"
+              [attr.aria-current]="selectedLine()?.id === line.id ? 'page' : null"
+              (click)="selectLine(line, $event)"
+            >
+              <span class="route-code">{{ line.publicCode || line.id }}</span>
+              <span class="route-name">{{ line.name }}</span>
+            </a>
+            @if (!preview()) {
+              @let isPinned = pinned().includes(line);
+              <button
+                class="pin-line"
+                type="button"
+                [attr.aria-pressed]="isPinned"
+                [attr.aria-label]="(isPinned ? 'Retirer de la comparaison ' : 'Épingler sur la carte ') + (line.publicCode || line.id)"
+                [title]="isPinned ? 'Retirer de la comparaison' : 'Comparer sur la carte'"
+                [disabled]="!isPinned && pinned().length >= maxPinned"
+                (click)="togglePin(line)"
+              >
+                @if (isPinned) {
+                  <svg lucideCheck aria-hidden="true"></svg>
+                } @else {
+                  <svg lucidePlus aria-hidden="true"></svg>
+                }
+              </button>
+            }
+          </div>
+        } @empty {
+          <p class="panel-message">Aucune ligne trouvée.</p>
+        }
+      </div>
+    </aside>
+
+    <section class="map-pane" aria-label="Carte du réseau">
+      @if (!preview()) {
+        <div class="map-frame">
+          <app-route-map
+            [fullHeight]="true"
+            [routes]="mapRoutes()"
+            [satelliteStyleUrl]="satelliteStyleUrl()"
+            [terrainUrl]="terrainUrl()"
+            [activeKey]="pattern()?.id"
+            [selected]="stopIndex()"
+            [focusedStop]="hover()"
+            (selectStop)="inspectStop($event)"
+          />
+        </div>
+        @if (mapRoutes().length) {
+          <ul class="route-legend" aria-label="Lignes affichées">
+            @for (route of mapRoutes(); track route.key) {
+              <li>
+                <span class="legend-dot" [style.background]="route.color"></span>
+                <strong class="tabular">{{ route.line.publicCode || route.line.id }}</strong>
+                <span class="legend-dest">{{ route.pattern.destination || route.pattern.stops.at(-1)?.name }}</span>
+              </li>
+            }
+          </ul>
+        }
+      }
+    </section>
+
+    <aside class="inspector-pane" aria-label="Parcours et horaires">
+      @if (detailLoading()) {
+        <p class="panel-message" role="status">Chargement du parcours…</p>
+      } @else if (detailError()) {
+        <p class="panel-message is-error" role="alert">
+          Chargement du parcours impossible.
+          <button class="text-button" (click)="retryDetails()">Réessayer</button>
+        </p>
+      } @else if (pattern(); as current) {
+        <div class="route-controls">
+          @if (patterns().length > 1) {
+            <app-choice-picker
+              label="Direction et variante"
+              [choices]="variantOptions()"
+              [selected]="patternIndex()"
+              (change)="selectPattern($event)"
+            />
+          }
+          @if (!preview()) {
+            <div class="schedule-tools">
+              @if (dateChoices().length) {
+                <app-choice-picker
+                  label="Date de service"
+                  [choices]="dateChoices()"
+                  [selected]="dateIndex()"
+                  (change)="setServiceDate(dates()[$event])"
+                />
+              } @else {
+                <label class="date-input-field">
+                  <span>Date de service</span>
+                  <input #date type="text" placeholder="AAAA-MM-JJ" [value]="serviceDate()" (change)="setServiceDate(date.value)" />
+                </label>
+              }
+              @if (trips().length > 1) {
+                <app-choice-picker
+                  label="Départ prévu"
+                  [choices]="tripLabels()"
+                  [selected]="tripIndex()"
+                  (change)="selectTrip($event)"
+                />
+              }
+            </div>
+            @if (scheduleLoading()) {
+              <p class="control-status" role="status">Chargement des horaires…</p>
+            } @else if (scheduleError()) {
+              <p class="control-status is-error" role="alert">
+                Horaires indisponibles.
+                <button class="text-button" (click)="retrySchedule()">Réessayer</button>
+              </p>
+            } @else if (!serviceDate()) {
+              <p class="control-status">Renseignez une date de service.</p>
+            } @else if (!trips().length) {
+              <p class="control-status">Aucun départ prévu à cette date.</p>
+            }
+          }
+        </div>
+
+        @if (hover(); as point) {
+          @if (hoverStop(); as stop) {
+            <section class="stop-readout" aria-label="Informations sur l’arrêt">
+              <div class="stop-card-title">
+                <div>
+                  <p class="stop-eyebrow">Arrêt sélectionné</p>
+                  <h3>{{ stop.name }}</h3>
+                </div>
+                <button type="button" aria-label="Fermer la fiche arrêt" (click)="closeStop()">
+                  <svg lucideX aria-hidden="true"></svg>
+                </button>
+              </div>
+              <p class="map-direction">
+                <span class="dir-dot" [style.background]="point.route.color"></span>
+                <strong class="tabular">{{ point.route.line.publicCode || point.route.line.id }}</strong>
+                <svg lucideArrowRight aria-hidden="true"></svg>
+                <span>{{ point.route.pattern.destination || point.route.pattern.stops.at(-1)?.name }}</span>
+              </p>
+              @if (hoverScheduleLoading()) {
+                <p class="schedule-status" role="status">Chargement de l’horaire…</p>
+              } @else if (hoverTrip(); as scheduled) {
+                <p class="schedule-status">
+                  <svg lucideClock3 aria-hidden="true"></svg>
+                  <span>Course prévue</span>
+                  <strong class="tabular">{{ clock(scheduled.times[0]?.[1] ?? scheduled.times[0]?.[0]) }}</strong>
+                </p>
+                <dl class="stop-timings">
+                  <div class="time-row">
+                    <dt><svg lucideMapPin aria-hidden="true"></svg><span title="Arrivée prévue à cet arrêt">Ici</span></dt>
+                    <dd class="tabular">{{ clock(scheduled.times[point.index]?.[0] ?? scheduled.times[point.index]?.[1]) }}</dd>
+                  </div>
+                  @if (point.route.pattern.stops[point.index + 1]; as next) {
+                    <div class="time-row">
+                      <dt><svg lucideArrowRight aria-hidden="true"></svg><span [title]="'Prochain arrêt · ' + next.name">Prochain · {{ next.name }}</span></dt>
+                      <dd class="tabular">{{ clock(scheduled.times[point.index + 1]?.[0] ?? scheduled.times[point.index + 1]?.[1]) }} <small>{{ hoverDuration(true) }}</small></dd>
+                    </div>
+                  }
+                  <div class="time-row">
+                    <dt><svg lucideRoute aria-hidden="true"></svg><span [title]="'Terminus · ' + point.route.pattern.stops.at(-1)?.name">Terminus · {{ point.route.pattern.stops.at(-1)?.name }}</span></dt>
+                    <dd class="tabular">{{ clock(scheduled.times.at(-1)?.[0] ?? scheduled.times.at(-1)?.[1]) }} <small>{{ hoverDuration(false) }}</small></dd>
+                  </div>
+                </dl>
+              } @else {
+                <p class="schedule-status">Horaire indisponible pour cette direction.</p>
+              }
+              <h4>Autres lignes à cet arrêt</h4>
+              @if (sharedLines.isLoading()) {
+                <p class="control-status">Chargement des correspondances…</p>
+              } @else if (sharedLines.hasValue()) {
+                <ul class="shared-lines">
+                  @for (line of sharedLines.value(); track line.sourceRouteId) {
+                    <li><strong class="tabular">{{ line.publicCode }}</strong><span>{{ line.name }}</span></li>
+                  } @empty {
+                    <li>Aucune autre ligne à cet arrêt.</li>
+                  }
+                </ul>
+              } @else {
+                <p class="control-status">Correspondances indisponibles.</p>
+              }
+            </section>
+          }
+        }
+
+        <div class="stops-heading">
+          <h3>Parcours ordonné</h3>
+          <span class="tabular">{{ current.stops.length }} arrêts</span>
+        </div>
+
+        @if (trip()) {
+          <dl class="journey-times">
+            <div>
+              <dt>Trajet prévu</dt>
+              <dd class="tabular">{{ plannedJourney() }}</dd>
+            </div>
+            <div>
+              <dt>De l’arrêt au terminus</dt>
+              <dd class="tabular">{{ plannedRemaining() }}</dd>
+            </div>
+          </dl>
+        }
+
+        <ol #stopLadder class="stop-ladder" aria-label="Arrêts dans l’ordre du parcours">
+          @for (stop of current.stops; track stop.sequence) {
+            <li [class.chosen]="stopIndex() === $index">
+              <button type="button" [attr.aria-pressed]="stopIndex() === $index" (click)="selectListStop($index)">
+                <span class="stop-node" aria-hidden="true"></span>
+                <span class="stop-label">{{ stop.name }}</span>
+                @if (trip(); as scheduled) {
+                  <time class="tabular">{{ clock(scheduled.times[$index]?.[0] ?? scheduled.times[$index]?.[1]) }}</time>
+                }
+              </button>
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="panel-message" role="status">
+          {{ selectedLine() ? 'Parcours indisponible pour cette ligne.' : 'Sélectionnez une ligne du réseau.' }}
+        </p>
+      }
+    </aside>
+  </div>
+</main>

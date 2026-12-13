@@ -1,0 +1,1604 @@
+openapi: 3.1.1
+info:
+  title: CasaTransit Spring ingestion — core
+  version: 0.1.0
+  description: Private Spring host; proposed contract.
+servers:
+- url: /
+security:
+- serviceBearer: []
+  attemptToken: []
+paths:
+  /internal/v1/runs/{runId}/attempts/{attemptId}/event-batches:
+    post:
+      operationId: ingestEventBatch
+      description: Durable receipt only after Mongo verification and SQL receipt commit.
+        Identical retry is safe.
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: &id001
+          type: string
+          format: uuid
+      - name: attemptId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BatchReceipt'
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventBatch'
+  /internal/v1/runs/{runId}/attempts/{attemptId}/status:
+    post:
+      operationId: ingestWorkerStatus
+      description: ingestWorkerStatus
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: *id001
+      - name: attemptId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  acceptedStatusSequence:
+                    type: integer
+                    minimum: 1
+                    maximum: 9007199254740991
+                required:
+                - acceptedStatusSequence
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WorkerStatus'
+  /internal/v1/runs/{runId}/attempts/{attemptId}/finalization:
+    post:
+      operationId: receiveFinalization
+      description: receiveFinalization
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: *id001
+      - name: attemptId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '202':
+          description: Accepted; not completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId: *id001
+                  validationPending: &id002
+                    type: boolean
+                required:
+                - runId
+                - validationPending
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Finalization'
+  /internal/v1/optimization-jobs/{jobId}/result:
+    post:
+      operationId: receiveOptimizationResult
+      description: receiveOptimizationResult
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '202':
+          description: Accepted; not completed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  jobId: *id001
+                  verificationPending: *id002
+                required:
+                - jobId
+                - verificationPending
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      security: &id004
+      - serviceBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                solverStatus:
+                  type: string
+                  enum:
+                  - OPTIMAL
+                  - FEASIBLE
+                  - INFEASIBLE
+                  - UNKNOWN
+                  - MODEL_INVALID
+                manifest:
+                  type: object
+                  properties:
+                    artifactId: *id001
+                    sha256: &id003
+                      type: string
+                      pattern: ^[a-f0-9]{64}$
+                    sizeBytes:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                  - artifactId
+                  - sha256
+                  - sizeBytes
+                  additionalProperties: false
+                inputSha256: *id003
+                processTerminated: *id002
+              required:
+              - solverStatus
+              - manifest
+              - inputSha256
+              - processTerminated
+              additionalProperties: false
+  /internal/v1/artifacts/{artifactId}:
+    get:
+      operationId: fetchInputArtifact
+      description: Fetch the frozen manifest by run ID. Requires the active attempt token.
+      parameters:
+      - name: artifactId
+        in: path
+        required: true
+        schema: *id001
+      responses:
+        '200':
+          description: Success
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      security:
+      - serviceBearer: []
+        attemptToken: []
+components:
+  schemas:
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title: &id005
+          type: string
+          maxLength: 512
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail: *id005
+        code: &id006
+          type: string
+          minLength: 1
+          maxLength: 160
+        requestId: *id006
+        retryable: &id014
+          type: boolean
+        expectedSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        violations:
+          type: array
+          items:
+            type: object
+            properties:
+              field: *id005
+              code: *id006
+              message: *id005
+            required:
+            - field
+            - code
+            - message
+            additionalProperties: false
+          minItems: 0
+          maxItems: 100
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - code
+      - requestId
+      - retryable
+      additionalProperties: true
+    PlanVersion:
+      type: object
+      properties:
+        id: &id007
+          type: string
+          format: uuid
+        planId: *id007
+        networkVersionId: *id007
+        versionNo:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - UNDER_REVIEW
+          - APPROVED
+          - PUBLISHED
+          - ARCHIVED
+        snapshotSha256:
+          anyOf:
+          - &id010
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+        validationStatus: &id008
+          type: string
+          enum:
+          - PASS
+          - FAIL
+          - INCOMPLETE
+      required:
+      - id
+      - planId
+      - networkVersionId
+      - versionNo
+      - revision
+      - status
+      - snapshotSha256
+      - validationStatus
+      additionalProperties: false
+    ValidationReport:
+      type: object
+      properties:
+        validatedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        status: *id008
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: *id006
+              severity:
+                type: string
+                enum:
+                - ERROR
+                - WARNING
+                - INFO
+              entityId:
+                anyOf:
+                - *id007
+                - type: 'null'
+              message: *id005
+            required:
+            - code
+            - severity
+            - entityId
+            - message
+            additionalProperties: false
+          minItems: 0
+          maxItems: 1000
+      required:
+      - validatedRevision
+      - status
+      - issues
+      additionalProperties: false
+    Run:
+      type: object
+      properties:
+        id: *id007
+        purpose:
+          type: string
+          enum:
+          - OPERATIONAL
+          - EXPERIMENTAL
+          - IMPORTED_HISTORY
+        planVersionId: *id007
+        scenarioVersionId:
+          anyOf:
+          - *id007
+          - type: 'null'
+        status: &id012
+          type: string
+          enum:
+          - CREATED
+          - INITIALIZING
+          - RUNNING
+          - PAUSED
+          - FINALIZING
+          - VALIDATING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        attemptId:
+          anyOf:
+          - *id007
+          - type: 'null'
+        simTimeMs:
+          anyOf:
+          - &id011
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        horizonMs:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        policyVersion:
+          type: string
+          enum:
+          - fixed
+          - no_eta
+          - predictive
+        archiveStatus:
+          type: string
+          enum:
+          - PENDING
+          - COMPLETE
+          - PARTIAL
+          - UNAVAILABLE
+        validationStatus: *id008
+        pendingCommandId:
+          anyOf:
+          - *id007
+          - type: 'null'
+        failureCode: &id009
+          anyOf:
+          - *id005
+          - type: 'null'
+      required:
+      - id
+      - purpose
+      - planVersionId
+      - scenarioVersionId
+      - status
+      - revision
+      - attemptId
+      - simTimeMs
+      - horizonMs
+      - policyVersion
+      - archiveStatus
+      - validationStatus
+      - pendingCommandId
+      - failureCode
+      additionalProperties: false
+    Command:
+      type: object
+      properties:
+        id: *id007
+        runId: *id007
+        kind:
+          type: string
+          enum:
+          - PAUSE
+          - RESUME
+          - CANCEL
+        deliveryState:
+          type: string
+          enum:
+          - PENDING
+          - DELIVERING
+          - ACKNOWLEDGED
+          - FAILED
+          - CANCELLED
+        applicationState:
+          type: string
+          enum:
+          - PENDING
+          - APPLIED
+          - REJECTED
+        reason: *id009
+      required:
+      - id
+      - runId
+      - kind
+      - deliveryState
+      - applicationState
+      - reason
+      additionalProperties: false
+    OptimizationJob:
+      type: object
+      properties:
+        id: *id007
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        problemSha256: *id010
+        solverResult:
+          anyOf:
+          - type: object
+            properties:
+              solverStatus: &id020
+                type: string
+                enum:
+                - OPTIMAL
+                - FEASIBLE
+                - INFEASIBLE
+                - UNKNOWN
+                - MODEL_INVALID
+              solverVersion: *id006
+              objectiveValue:
+                anyOf:
+                - type: number
+                - type: 'null'
+              bestBound:
+                anyOf:
+                - type: number
+                - type: 'null'
+              objectiveScale:
+                anyOf:
+                - *id005
+                - type: 'null'
+              wallDurationMs: *id011
+              resultSha256:
+                anyOf:
+                - *id010
+                - type: 'null'
+            required:
+            - solverStatus
+            - solverVersion
+            - objectiveValue
+            - bestBound
+            - objectiveScale
+            - wallDurationMs
+            - resultSha256
+            additionalProperties: false
+          - type: 'null'
+        candidateIds:
+          type: array
+          items: *id007
+          minItems: 0
+          maxItems: 100
+        failureCode: *id009
+      required:
+      - id
+      - status
+      - revision
+      - problemSha256
+      - solverResult
+      - candidateIds
+      - failureCode
+      additionalProperties: false
+    Snapshot:
+      type: object
+      properties:
+        schemaVersion:
+          const: 1
+        runId: *id007
+        streamEpoch: *id007
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        simTimeMs: *id011
+        status: *id012
+        generatedAtUtc: &id013
+          type: string
+          format: date-time
+        vehicles:
+          type: array
+          items:
+            type: object
+            properties:
+              vehicleInstanceId: *id007
+              tripExecutionId:
+                anyOf:
+                - *id007
+                - type: 'null'
+              patternId:
+                anyOf:
+                - *id007
+                - type: 'null'
+              position: &id015
+                type: object
+                properties:
+                  longitude:
+                    type: number
+                    minimum: -180
+                    maximum: 180
+                  latitude:
+                    type: number
+                    minimum: -90
+                    maximum: 90
+                required:
+                - longitude
+                - latitude
+                additionalProperties: false
+              speedMps:
+                type: number
+                minimum: 0
+              occupancy:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: 'null'
+              capacity:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              observedSimTimeMs: *id011
+              capturedAtUtc:
+                anyOf:
+                - *id013
+                - type: 'null'
+              stale: *id014
+              nextPatternStopId:
+                anyOf:
+                - *id007
+                - type: 'null'
+              eta:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    patternStopId: *id007
+                    targetRole:
+                      type: string
+                      enum:
+                      - NEXT_STOP
+                      - TERMINAL
+                    method:
+                      type: string
+                      enum:
+                      - MODEL
+                      - HISTORICAL
+                      - UNAVAILABLE
+                    estimatedArrivalMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    issuedClockMs: *id011
+                    reason: *id009
+                  required:
+                  - patternStopId
+                  - targetRole
+                  - method
+                  - estimatedArrivalMs
+                  - issuedClockMs
+                  - reason
+                  additionalProperties: false
+                minItems: 0
+                maxItems: 2
+            required:
+            - vehicleInstanceId
+            - tripExecutionId
+            - patternId
+            - position
+            - speedMps
+            - occupancy
+            - capacity
+            - observedSimTimeMs
+            - capturedAtUtc
+            - stale
+            - nextPatternStopId
+            - eta
+            additionalProperties: false
+          minItems: 0
+          maxItems: 1000
+      required:
+      - schemaVersion
+      - runId
+      - streamEpoch
+      - revision
+      - simTimeMs
+      - status
+      - generatedAtUtc
+      - vehicles
+      additionalProperties: false
+    EventBatch:
+      type: object
+      properties:
+        schemaVersion:
+          const: 1
+        runId: *id007
+        attemptId: *id007
+        firstSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        lastSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        batchSha256: *id010
+        events:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              properties:
+                schemaVersion: &id016
+                  const: 1
+                runId: *id007
+                attemptId: *id007
+                eventId: &id017
+                  type: string
+                  maxLength: 150
+                source: &id018
+                  const: SUMO
+                sequence: &id019
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: VEHICLE_OBSERVATION
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id007
+                    tripExecutionId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    patternId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    position: *id015
+                    speedMps:
+                      type: number
+                      minimum: 0
+                    occupancy:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 10000
+                      - type: 'null'
+                    capacity:
+                      type: integer
+                      minimum: 1
+                      maximum: 10000
+                    nextPatternStopId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    operationalState:
+                      type: string
+                      enum:
+                      - AT_TERMINAL
+                      - IN_SERVICE
+                      - RETURNING
+                      - OFFLINE
+                      - BREAKDOWN
+                    qualityFlags:
+                      type: array
+                      items: *id005
+                      minItems: 0
+                      maxItems: 32
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternId
+                  - position
+                  - speedMps
+                  - occupancy
+                  - capacity
+                  - nextPatternStopId
+                  - operationalState
+                  - qualityFlags
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id016
+                runId: *id007
+                attemptId: *id007
+                eventId: *id017
+                source: *id018
+                sequence: *id019
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: STOP_EVENT
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id007
+                    tripExecutionId: *id007
+                    patternStopId: *id007
+                    patternId: *id007
+                    eventType:
+                      type: string
+                      enum:
+                      - ARRIVAL
+                      - DEPARTURE
+                    sourceStopIndex:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    scheduledTimeS:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    qualityFlags:
+                      type: array
+                      items: *id005
+                      minItems: 0
+                      maxItems: 32
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - patternId
+                  - eventType
+                  - sourceStopIndex
+                  - scheduledTimeS
+                  - qualityFlags
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id016
+                runId: *id007
+                attemptId: *id007
+                eventId: *id017
+                source: *id018
+                sequence: *id019
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: PASSENGER_SERVICE_EVENT
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id007
+                    tripExecutionId: *id007
+                    patternStopId: *id007
+                    stopEventId:
+                      anyOf:
+                      - *id005
+                      - type: 'null'
+                    boarded:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    alighted:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    denied:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    occupancyBefore:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    occupancyAfter:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    demandSource:
+                      type: string
+                      enum:
+                      - SYNTHETIC
+                    serviceOrdinal:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - stopEventId
+                  - boarded
+                  - alighted
+                  - denied
+                  - occupancyBefore
+                  - occupancyAfter
+                  - demandSource
+                  - serviceOrdinal
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id016
+                runId: *id007
+                attemptId: *id007
+                eventId: *id017
+                source: *id018
+                sequence: *id019
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: ETA_ESTIMATE
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id007
+                    tripExecutionId: *id007
+                    patternStopId: *id007
+                    targetRole:
+                      type: string
+                      enum:
+                      - NEXT_STOP
+                      - TERMINAL
+                    modelReferenceId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    sourceMethod:
+                      type: string
+                      enum:
+                      - MODEL
+                      - HISTORICAL
+                      - UNAVAILABLE
+                    featureClockMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    issuedClockMs: *id011
+                    estimatedArrivalMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    expiresAtSimMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    status:
+                      type: string
+                      enum:
+                      - ACCEPTED
+                      - REJECTED
+                      - UNAVAILABLE
+                    reason: *id009
+                    featureSchemaVersion:
+                      anyOf:
+                      - *id005
+                      - type: 'null'
+                    featureArtifactRef:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    rawPredictionS:
+                      anyOf:
+                      - type: number
+                        minimum: 0
+                      - type: 'null'
+                    uncertaintyMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - targetRole
+                  - modelReferenceId
+                  - sourceMethod
+                  - featureClockMs
+                  - issuedClockMs
+                  - estimatedArrivalMs
+                  - expiresAtSimMs
+                  - status
+                  - reason
+                  - featureSchemaVersion
+                  - featureArtifactRef
+                  - rawPredictionS
+                  - uncertaintyMs
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id016
+                runId: *id007
+                attemptId: *id007
+                eventId: *id017
+                source: *id018
+                sequence: *id019
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: CONTROL_EVALUATION
+                payload:
+                  type: object
+                  properties:
+                    policyVersion: *id006
+                    trigger: *id006
+                    tripExecutionId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    eligible: *id014
+                    reason: *id009
+                    evidenceEventIds:
+                      type: array
+                      items: *id005
+                      minItems: 0
+                      maxItems: 100
+                    solverStatus:
+                      anyOf:
+                      - *id020
+                      - type: 'null'
+                    objectiveProxy:
+                      anyOf:
+                      - type: number
+                      - type: 'null'
+                    proposedHoldMs:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    decision:
+                      type: string
+                      enum:
+                      - NO_ACTION
+                      - RECOMMEND
+                      - EXPERIMENTAL_ACTION
+                    applied: *id014
+                    appliedCommandId:
+                      anyOf:
+                      - *id007
+                      - type: 'null'
+                    evaluationVersion: *id006
+                  required:
+                  - policyVersion
+                  - trigger
+                  - tripExecutionId
+                  - eligible
+                  - reason
+                  - evidenceEventIds
+                  - solverStatus
+                  - objectiveProxy
+                  - proposedHoldMs
+                  - decision
+                  - applied
+                  - appliedCommandId
+                  - evaluationVersion
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id016
+                runId: *id007
+                attemptId: *id007
+                eventId: *id017
+                source: *id018
+                sequence: *id019
+                simTimeMs: *id011
+                availableClockMs: *id011
+                capturedAtUtc: *id013
+                payloadSha256: *id010
+                kind:
+                  const: ENGINE_EVENT
+                payload:
+                  type: object
+                  properties:
+                    eventType: *id006
+                    severity:
+                      type: string
+                      enum:
+                      - INFO
+                      - WARNING
+                      - ERROR
+                    engineState:
+                      anyOf:
+                      - *id012
+                      - type: 'null'
+                    code:
+                      anyOf:
+                      - *id005
+                      - type: 'null'
+                    message: *id005
+                  required:
+                  - eventType
+                  - severity
+                  - engineState
+                  - code
+                  - message
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+          minItems: 1
+          maxItems: 250
+      required:
+      - schemaVersion
+      - runId
+      - attemptId
+      - firstSequence
+      - lastSequence
+      - batchSha256
+      - events
+      additionalProperties: false
+    BatchReceipt:
+      type: object
+      properties:
+        runId: *id007
+        attemptId: *id007
+        firstSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        lastSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        batchSha256: *id010
+        eventCount:
+          type: integer
+          minimum: 1
+          maximum: 250
+        ackThroughSequence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        persistedAtUtc: *id013
+      required:
+      - runId
+      - attemptId
+      - firstSequence
+      - lastSequence
+      - batchSha256
+      - eventCount
+      - ackThroughSequence
+      - persistedAtUtc
+      additionalProperties: false
+    WorkerStatus:
+      type: object
+      properties:
+        statusSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        state: *id012
+        simTimeMs:
+          anyOf:
+          - *id011
+          - type: 'null'
+        processTerminated: *id014
+        heartbeatAtUtc: *id013
+        failureCode:
+          anyOf:
+          - type: string
+            pattern: '^[A-Z_]{1,48}$'
+          - type: 'null'
+        commandOutcome:
+          anyOf:
+          - type: object
+            properties:
+              commandId: *id007
+              applicationState:
+                type: string
+                enum:
+                - APPLIED
+                - REJECTED
+              reason: *id009
+            required:
+            - commandId
+            - applicationState
+            - reason
+            additionalProperties: false
+          - type: 'null'
+      required:
+      - statusSequence
+      - state
+      - simTimeMs
+      - processTerminated
+      - heartbeatAtUtc
+      - commandOutcome
+      additionalProperties: false
+    CommandReceipt:
+      type: object
+      properties:
+        commandId: *id007
+        receiptState:
+          type: string
+          enum:
+          - ACCEPTED
+          - ALREADY_ACCEPTED
+        receivedAtUtc: *id013
+      required:
+      - commandId
+      - receiptState
+      - receivedAtUtc
+      additionalProperties: false
+    Finalization:
+      type: object
+      properties:
+        finalSequence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        countsByKind:
+          type: object
+          properties:
+            VEHICLE_OBSERVATION:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            STOP_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            PASSENGER_SERVICE_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            ETA_ESTIMATE:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            CONTROL_EVALUATION:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            ENGINE_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+          - VEHICLE_OBSERVATION
+          - STOP_EVENT
+          - PASSENGER_SERVICE_EVENT
+          - ETA_ESTIMATE
+          - CONTROL_EVALUATION
+          - ENGINE_EVENT
+          additionalProperties: false
+        manifest: &id021
+          type: object
+          properties:
+            artifactId: *id007
+            sha256: *id010
+            sizeBytes:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+          - artifactId
+          - sha256
+          - sizeBytes
+          additionalProperties: false
+        archive: *id021
+        exitCode:
+          type: integer
+          minimum: -255
+          maximum: 255
+        processTerminated: *id014
+      required:
+      - finalSequence
+      - countsByKind
+      - manifest
+      - archive
+      - exitCode
+      - processTerminated
+      additionalProperties: false
+  securitySchemes:
+    staffSession:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+    serviceBearer:
+      type: http
+      scheme: bearer
+    attemptToken:
+      type: apiKey
+      in: header
+      name: X-Execution-Token

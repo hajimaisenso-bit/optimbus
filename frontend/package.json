@@ -1,0 +1,28 @@
+{
+  "name": "casatransit-frontend",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "ng serve --host 0.0.0.0 --port 3000",
+    "build": "ng build",
+    "preview:design": "ng serve --configuration design --host 127.0.0.1 --port 4300",
+    "build:design": "ng build --configuration design"
+  },
+  "dependencies": {
+    "@angular/common": "^21.0.0",
+    "@angular/compiler": "^21.0.0",
+    "@angular/core": "^21.0.0",
+    "@angular/platform-browser": "^21.0.0",
+    "@lucide/angular": "^1.91.0",
+    "@stomp/stompjs": "7.5.0",
+    "maplibre-gl": "^6.21.0",
+    "rxjs": "^7.8.0",
+    "tslib": "^2.8.0"
+  },
+  "devDependencies": {
+    "@angular/build": "^21.0.0",
+    "@angular/cli": "^21.0.0",
+    "@angular/compiler-cli": "^21.0.0",
+    "typescript": "~5.9.3"
+  }
+}

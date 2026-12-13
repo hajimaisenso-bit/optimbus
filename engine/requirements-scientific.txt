@@ -1,0 +1,16 @@
+# Archived Cell 71 runtime and frozen Cell 73A service pins.
+eclipse-sumo==1.28.0
+sumo-data==1.28.0
+sumolib==1.28.0
+traci==1.28.0
+ortools==9.15.6755
+xgboost==3.4.1
+fastapi==0.128.2
+pydantic==2.13.5
+httpx==0.28.1
+# Local reproducibility pins for packages left unpinned in the original experiment.
+numpy==2.4.6
+pandas==3.0.3
+uvicorn==0.48.0
+# Application telemetry checksum canonicalization.
+rfc8785==0.1.4

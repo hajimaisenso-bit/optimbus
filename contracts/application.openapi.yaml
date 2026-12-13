@@ -1,0 +1,3591 @@
+openapi: 3.1.1
+info:
+  title: CasaTransit application REST — core
+  version: 0.1.0
+  description: Staff authentication, network import, catalogue and historical timetable reads are implemented locally.
+servers:
+- url: /
+security:
+- staffSession: []
+paths:
+  /api/v1/staff/map-config:
+    get:
+      operationId: getMapConfiguration
+      description: Browser map configuration. Requires NETWORK_READ.
+      responses:
+        '200':
+          description: Configured satellite TileJSON URL or null
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  satelliteUrl: {type: [string, 'null'], format: uri}
+  /api/v1/staff/replay/pilot:
+    get:
+      operationId: getArchivedPilotReplay
+      description: Local recorded SUMO replay restricted to RUN_READ. Frame times are simulation seconds.
+      responses:
+        '200':
+          description: Archived pilot observations grouped by simulation time
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [run, frames]
+                properties:
+                  run: {type: string}
+                  stopNames:
+                    type: object
+                    additionalProperties: {type: string}
+                  frames:
+                    type: array
+                    items:
+                      type: object
+                      required: [seconds, vehicles]
+                      properties:
+                        seconds: {type: integer, minimum: 0}
+                        vehicles:
+                          type: array
+                          items:
+                            type: object
+                            required: [id, line, lon, lat]
+                            properties:
+                              id: {type: string}
+                              line: {type: string}
+                              lon: {type: number, minimum: -180, maximum: 180}
+                              lat: {type: number, minimum: -90, maximum: 90}
+                              speedKmh: {type: number}
+                              passengers: {type: integer}
+                              nextStop: {type: [string, 'null']}
+                              nextStopMeters: {type: integer}
+        '404': {description: Archived run has no configured replay artifact}
+  /api/v1/staff/network-imports:
+    post:
+      operationId: submitNetworkImport
+      description: Queue a GTFS catalogue and timetable preview. Requires NETWORK_WRITE.
+      parameters:
+      - {name: X-CSRF-TOKEN, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [sourceKey, name, file]
+              properties:
+                sourceKey: {type: string, pattern: '^[a-z0-9][a-z0-9-]{0,79}$'}
+                name: {type: string, maxLength: 160}
+                file: {type: string, format: binary}
+      responses:
+        '202': {$ref: '#/components/responses/NetworkImportStatus'}
+        '400': {description: Invalid dataset or archive}
+        '413': {description: File exceeds the upload limit}
+        '503': {description: GTFS validator unavailable}
+  /api/v1/staff/network-imports/{id}:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    get:
+      operationId: getNetworkImport
+      description: Read validation notices and line count. Requires NETWORK_WRITE.
+      responses:
+        '200': {$ref: '#/components/responses/NetworkImportStatus'}
+        '404': {description: Unknown import}
+  /api/v1/staff/network-imports/{id}/confirm:
+    parameters:
+    - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
+    post:
+      operationId: confirmNetworkImport
+      description: Commit the validated archive. Repeating confirmation returns its revision. Requires NETWORK_WRITE.
+      parameters:
+      - {name: X-CSRF-TOKEN, in: header, required: true, schema: {type: string}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sourceSha256]
+              properties:
+                sourceSha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+      responses:
+        '201': {$ref: '#/components/responses/NetworkImportStatus'}
+        '404': {description: Unknown import}
+        '409': {description: Preview pending, rejected or checksum mismatch}
+  /api/v1/staff/network-versions:
+    get:
+      operationId: listNetworkVersions
+      x-contract-status: implemented
+      description: List immutable, validated catalogue revisions, newest first.
+      parameters:
+      - $ref: '#/components/parameters/NetworkPageLimit'
+      - $ref: '#/components/parameters/NetworkPageOffset'
+      responses:
+        '200':
+          description: Page of network revisions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NetworkCatalogueVersion'
+        '400':
+          description: Invalid pagination
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Staff session required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: NETWORK_READ required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/staff/network-versions/{id}/lines:
+    get:
+      operationId: listNetworkVersionLines
+      x-contract-status: implemented
+      description: List bus lines in the exact revision, ordered by public code and source route ID.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - $ref: '#/components/parameters/NetworkPageLimit'
+      - $ref: '#/components/parameters/NetworkPageOffset'
+      responses:
+        '200':
+          description: Page of bus lines
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/NetworkCatalogueLine'
+        '400':
+          description: Invalid ID or pagination
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Staff session required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: NETWORK_READ required
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Unknown network revision
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /api/v1/staff/network-versions/{version}/stop-lines:
+    get:
+      operationId: listLinesServingStop
+      description: Find lines using an exact GTFS stop ID in the specified network revision. Requires NETWORK_READ.
+      parameters:
+      - {name: version, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: stop, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Distinct lines from the same revision
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [sourceRouteId, publicCode, name]
+                  properties:
+                    sourceRouteId: {type: string}
+                    publicCode: {type: string}
+                    name: {type: string}
+  /api/v1/staff/network-versions/{version}/patterns:
+    get:
+      operationId: listLinePatterns
+      description: Read ordered stop occurrences and optional qualified GTFS geometry for a line. Requires NETWORK_READ.
+      parameters:
+      - {name: version, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: route, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Patterns in the requested revision and source route
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ImportedLinePattern'
+  /api/v1/staff/network-versions/{version}/patterns/{pattern}/trips:
+    get:
+      operationId: listPatternTripsForDate
+      description: Read up to 25 scheduled trips applicable to the specified service day. Requires NETWORK_READ.
+      parameters:
+      - {name: version, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: pattern, in: path, required: true, schema: {type: string, format: uuid}}
+      - {name: date, in: query, required: true, schema: {type: string, format: date}}
+      - $ref: '#/components/parameters/NetworkPageOffset'
+      responses:
+        '200':
+          description: Scheduled trips ordered by departure
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, times]
+                  properties:
+                    id: {type: string}
+                    times:
+                      description: Arrival and departure pairs in occurrence order containing service-day seconds or null.
+                      type: array
+                      items:
+                        type: array
+                        minItems: 2
+                        maxItems: 2
+                        items: {type: [integer, 'null'], minimum: 0}
+        '400': {description: Invalid date, offset or identifier}
+  /api/v1/auth/csrf:
+    get:
+      operationId: getCsrf
+      description: getCsrf
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  headerName:
+                    type: string
+                  token:
+                    type: string
+                required:
+                - headerName
+                - token
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      security: []
+  /api/v1/auth/login:
+    post:
+      operationId: login
+      description: login
+      parameters:
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: &id002
+          type: string
+          minLength: 1
+          maxLength: 160
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: &id003
+                type: object
+                properties:
+                  id: &id004
+                    type: string
+                    format: uuid
+                  displayName: &id001
+                    type: string
+                    maxLength: 512
+                  roles:
+                    type: array
+                    items: *id001
+                    minItems: 0
+                    maxItems: 30
+                  permissions:
+                    type: array
+                    items: *id001
+                    minItems: 0
+                    maxItems: 200
+                  locale:
+                    type: string
+                    enum:
+                    - fr
+                    - ar
+                required:
+                - id
+                - displayName
+                - roles
+                - permissions
+                - locale
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                username: *id002
+                password:
+                  type: string
+                  minLength: 1
+                  maxLength: 512
+              required:
+              - username
+              - password
+              additionalProperties: false
+  /api/v1/auth/me:
+    get:
+      operationId: getMe
+      description: getMe
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema: *id003
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+  /api/v1/auth/logout:
+    post:
+      operationId: logout
+      description: logout
+      parameters:
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '204':
+          description: Success
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+  /api/v1/staff/plan-versions/{id}:
+    get:
+      operationId: getPlanVersion
+      description: getPlanVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersion'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/staff/plan-versions/{id}/validate:
+    post:
+      operationId: validatePlanVersion
+      description: validatePlanVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"r[0-9]+"$
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationReport'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/staff/plan-versions/{id}/submit:
+    post:
+      operationId: submitPlanVersion
+      description: submitPlanVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"r[0-9]+"$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersion'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                validatedRevision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+              required:
+              - validatedRevision
+              additionalProperties: false
+  /api/v1/staff/plan-versions/{id}/reviews:
+    post:
+      operationId: reviewPlanVersion
+      description: reviewPlanVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"r[0-9]+"$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersion'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/staff/plan-versions/{id}/publications:
+    post:
+      operationId: publishPlanVersion
+      description: publishPlanVersion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"r[0-9]+"$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '201':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlanVersion'
+          headers:
+            Location:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                snapshotSha256: *id005
+                effectiveFrom: &id006
+                  type: string
+                  format: date
+                effectiveTo:
+                  anyOf:
+                  - *id006
+                  - type: 'null'
+              required:
+              - snapshotSha256
+              - effectiveFrom
+              - effectiveTo
+              additionalProperties: false
+  /api/v1/staff/optimization-jobs:
+    post:
+      operationId: createOptimizationJob
+      description: createOptimizationJob
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '202':
+          description: Accepted; not completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationJob'
+          headers:
+            Location:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                planVersionId: *id004
+                planRevision:
+                  type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                problemType:
+                  type: string
+                  enum:
+                  - PLANNING_TRIP_SELECTION
+                  - VEHICLE_BLOCKING
+                constraints:
+                  type: object
+                  properties:
+                    fleetLimit:
+                      type: integer
+                      minimum: 1
+                      maximum: 10000
+                    minimumTurnaroundS:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    preserveMinimumCoverage: &id008
+                      type: boolean
+                  required:
+                  - fleetLimit
+                  - minimumTurnaroundS
+                  - preserveMinimumCoverage
+                  additionalProperties: false
+                objective:
+                  type: object
+                  properties:
+                    terms:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                            enum:
+                            - FLEET_COUNT
+                            - UNMET_DEMAND_PROXY
+                            - HEADWAY_DEVIATION_PROXY
+                            - WAIT_PROXY
+                          integerWeight:
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                          unit: *id002
+                          scale:
+                            type: integer
+                            minimum: 1
+                            maximum: 1000000
+                        required:
+                        - name
+                        - integerWeight
+                        - unit
+                        - scale
+                        additionalProperties: false
+                      minItems: 1
+                      maxItems: 4
+                  required:
+                  - terms
+                  additionalProperties: false
+                solver:
+                  type: object
+                  properties:
+                    timeLimitMs:
+                      type: integer
+                      minimum: 1
+                      maximum: 3600000
+                    randomSeed:
+                      type: integer
+                      minimum: 0
+                      maximum: 2147483647
+                    workers:
+                      type: integer
+                      minimum: 1
+                      maximum: 8
+                  required:
+                  - timeLimitMs
+                  - randomSeed
+                  - workers
+                  additionalProperties: false
+              required:
+              - planVersionId
+              - planRevision
+              - problemType
+              - constraints
+              - objective
+              - solver
+              additionalProperties: false
+  /api/v1/staff/optimization-jobs/{id}:
+    get:
+      operationId: getOptimizationJob
+      description: getOptimizationJob
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OptimizationJob'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/staff/runs/releases/73b:
+    post:
+      operationId: publishApproved73BPilot
+      description: Publish the explicitly approved local 73B profile against the qualified historical plan. Requires RUN_RELEASE, staff session, CSRF and local publication enabled. Same plan returns the same immutable release.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [planVersionId]
+              properties:
+                planVersionId: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Immutable pilot release
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [scenarioVersionId, planVersionId, networkVersionId, snapshotSha256]
+                properties:
+                  scenarioVersionId: {type: string, format: uuid}
+                  planVersionId: {type: string, format: uuid}
+                  networkVersionId: {type: string, format: uuid}
+                  snapshotSha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        '401':
+          description: Staff session required
+        '403':
+          description: Publication disabled, release permission missing, or invalid CSRF
+        '409':
+          description: The fixed release already exists against different bindings
+        '422':
+          description: The exact qualified network and all trip occurrences must match
+      x-contract-status: implemented
+  /api/v1/staff/runs:
+    post:
+      operationId: startRun
+      description: Reserve run and attempt identities for an exact, approved fixed experimental pilot.
+        Spring freezes the input and creates a pending start command. Engine delivery is a separate step.
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '202':
+          description: Accepted; not completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          headers:
+            Location:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      x-implementation-scope: experimental-pilot-reservation
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                purpose:
+                  type: string
+                  enum:
+                  - OPERATIONAL
+                  - EXPERIMENTAL
+                planVersionId: *id004
+                scenarioVersionId:
+                  anyOf:
+                  - *id004
+                  - type: 'null'
+                serviceDate: *id006
+                seed:
+                  type: integer
+                  minimum: 0
+                  maximum: 2147483647
+                horizonMs:
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                policyVersion:
+                  type: string
+                  enum:
+                  - fixed
+                  - no_eta
+                  - predictive
+                paceMode:
+                  type: string
+                  enum:
+                  - PACED
+                  - FAST
+              required:
+              - purpose
+              - planVersionId
+              - scenarioVersionId
+              - serviceDate
+              - seed
+              - horizonMs
+              - policyVersion
+              - paceMode
+              additionalProperties: false
+  /api/v1/staff/runs/{id}:
+    get:
+      operationId: getRun
+      description: Read a reserved pilot run and attempt. Engine status reporting is pending.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Run'
+          headers:
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+      x-implementation-scope: experimental-pilot-reservation
+  /api/v1/staff/runs/{id}/commands:
+    post:
+      operationId: controlRun
+      description: controlRun
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: If-Match
+        in: header
+        required: true
+        schema:
+          type: string
+          pattern: ^"r[0-9]+"$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 128
+      - name: X-CSRF-TOKEN
+        in: header
+        required: true
+        schema: *id002
+      responses:
+        '202':
+          description: Accepted; not completed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+          headers:
+            Location:
+              schema:
+                type: string
+            ETag:
+              schema:
+                type: string
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '412':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '428':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                kind:
+                  type: string
+                  enum:
+                  - PAUSE
+                  - RESUME
+                  - CANCEL
+              required:
+              - kind
+              additionalProperties: false
+  /api/v1/staff/runs/{id}/commands/{commandId}:
+    get:
+      operationId: getRunCommand
+      description: getRunCommand
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: commandId
+        in: path
+        required: true
+        schema: *id004
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Command'
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/staff/operations/active-context:
+    get:
+      operationId: getActiveContext
+      description: getActiveContext
+      parameters: []
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId:
+                    anyOf:
+                    - *id004
+                    - type: 'null'
+                  mode:
+                    type: string
+                    enum:
+                    - SIMULATION_DEMO
+                    - NO_ACTIVE_RUN
+                  networkVersionId:
+                    anyOf: [{type: string, format: uuid}, {type: 'null'}]
+                  planVersionId:
+                    anyOf: [{type: string, format: uuid}, {type: 'null'}]
+                  serviceDate:
+                    anyOf: [{type: string, format: date}, {type: 'null'}]
+                  serviceOriginSeconds: {type: integer, minimum: 0}
+                  coverage:
+                    type: array
+                    items:
+                      type: object
+                      required: [line, direction, patternId]
+                      properties:
+                        line: {type: string}
+                        direction: {type: string}
+                        patternId: {type: string, format: uuid}
+                      additionalProperties: false
+                required: [runId, mode, networkVersionId, planVersionId, serviceDate, serviceOriginSeconds, coverage]
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+  /api/v1/staff/runs/{id}/snapshot:
+    get:
+      operationId: getLiveSnapshot
+      description: getLiveSnapshot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: line
+        in: query
+        schema: {type: string}
+        description: Optional source route code. Projection revisions still cover the shared run.
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Snapshot'
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: implemented
+  /api/v1/staff/runs/{id}/vehicles/{vehicleId}:
+    get:
+      operationId: getLiveVehicleDetail
+      description: Inspect an observed vehicle, its current trip and available stop departures. Requires RUN_READ.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: vehicleId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Vehicle and ordered stop progress in the current live snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [vehicle, originDepartureSimTimeMs, lastDepartureSimTimeMs, lastDepartedPatternStopId, progressIndex, remainingStopCount, stops]
+                additionalProperties: false
+                properties:
+                  vehicle:
+                    $ref: '#/components/schemas/Snapshot/properties/vehicles/items'
+                  originDepartureSimTimeMs:
+                    anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                  lastDepartureSimTimeMs:
+                    anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                  lastDepartedPatternStopId:
+                    anyOf: [{type: string, format: uuid}, {type: 'null'}]
+                  progressIndex:
+                    anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                  remainingStopCount:
+                    type: integer
+                    minimum: 0
+                  stops:
+                    type: array
+                    items:
+                      type: object
+                      required: [patternStopId, sourceStopId, index, name, scheduledArrivalS, scheduledDepartureS,
+                        observedArrivalSimTimeMs, observedDepartureSimTimeMs, arrivalDeviationS, departureDeviationS]
+                      additionalProperties: false
+                      properties:
+                        patternStopId: {type: string, format: uuid}
+                        sourceStopId: {type: string}
+                        index: {type: integer, minimum: 0}
+                        name: {type: string}
+                        scheduledArrivalS:
+                          anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                        scheduledDepartureS:
+                          anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                        observedArrivalSimTimeMs:
+                          anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                        observedDepartureSimTimeMs:
+                          anyOf: [{type: integer, minimum: 0}, {type: 'null'}]
+                        arrivalDeviationS:
+                          anyOf: [{type: integer}, {type: 'null'}]
+                        departureDeviationS:
+                          anyOf: [{type: integer}, {type: 'null'}]
+        '404':
+          description: The vehicle is outside the active projection
+        '503':
+          description: Observed stop departures are unavailable
+      x-contract-status: implemented
+  /api/v1/staff/runs/{id}/replay/snapshot:
+    get:
+      operationId: getReplaySnapshot
+      description: getReplaySnapshot
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: clockMs
+        in: query
+        required: true
+        schema: &id007
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  runId: *id004
+                  attemptId: *id004
+                  simTimeMs: *id007
+                  horizonMs: *id007
+                  archiveStatus:
+                    type: string
+                    enum:
+                    - COMPLETE
+                    - PARTIAL
+                  vehicles:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        vehicleInstanceId: *id004
+                        tripExecutionId:
+                          anyOf:
+                          - *id004
+                          - type: 'null'
+                        patternId:
+                          anyOf:
+                          - *id004
+                          - type: 'null'
+                        position:
+                          type: object
+                          properties:
+                            longitude:
+                              type: number
+                              minimum: -180
+                              maximum: 180
+                            latitude:
+                              type: number
+                              minimum: -90
+                              maximum: 90
+                          required:
+                          - longitude
+                          - latitude
+                          additionalProperties: false
+                        speedMps:
+                          type: number
+                          minimum: 0
+                        occupancy:
+                          anyOf:
+                          - type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          - type: 'null'
+                        capacity:
+                          type: integer
+                          minimum: 1
+                          maximum: 9007199254740991
+                        observedSimTimeMs: *id007
+                        capturedAtUtc:
+                          anyOf:
+                          - &id010
+                            type: string
+                            format: date-time
+                          - type: 'null'
+                        stale: *id008
+                        nextPatternStopId:
+                          anyOf:
+                          - *id004
+                          - type: 'null'
+                        eta:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              patternStopId: *id004
+                              targetRole:
+                                type: string
+                                enum:
+                                - NEXT_STOP
+                                - TERMINAL
+                              method:
+                                type: string
+                                enum:
+                                - MODEL
+                                - HISTORICAL
+                                - UNAVAILABLE
+                              estimatedArrivalMs:
+                                anyOf:
+                                - *id007
+                                - type: 'null'
+                              issuedClockMs: *id007
+                              reason: *id009
+                            required:
+                            - patternStopId
+                            - targetRole
+                            - method
+                            - estimatedArrivalMs
+                            - issuedClockMs
+                            - reason
+                            additionalProperties: false
+                          minItems: 0
+                          maxItems: 2
+                      required:
+                      - vehicleInstanceId
+                      - tripExecutionId
+                      - patternId
+                      - position
+                      - speedMps
+                      - occupancy
+                      - capacity
+                      - observedSimTimeMs
+                      - capturedAtUtc
+                      - stale
+                      - nextPatternStopId
+                      - eta
+                      additionalProperties: false
+                    minItems: 0
+                    maxItems: 1000
+                required:
+                - runId
+                - attemptId
+                - simTimeMs
+                - horizonMs
+                - archiveStatus
+                - vehicles
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+  /api/v1/public/stops/{id}/arrivals:
+    get:
+      operationId: getPublicArrivals
+      description: getPublicArrivals
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id004
+      - name: serviceDate
+        in: query
+        required: false
+        schema: *id006
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  mode:
+                    type: string
+                    enum:
+                    - SIMULATION_DEMO
+                    - SCHEDULE_ONLY
+                  stopId: *id004
+                  generatedAtUtc: *id010
+                  serviceDate: *id006
+                  simTimeMs:
+                    anyOf:
+                    - *id007
+                    - type: 'null'
+                  arrivals:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        routeCode: *id002
+                        destination: *id001
+                        scheduledServiceTimeS:
+                          anyOf:
+                          - type: integer
+                            minimum: 0
+                            maximum: 9007199254740991
+                          - type: 'null'
+                        estimatedArrivalSimMs:
+                          anyOf:
+                          - *id007
+                          - type: 'null'
+                        method:
+                          type: string
+                          enum:
+                          - MODEL
+                          - HISTORICAL
+                          - SCHEDULE
+                          - UNAVAILABLE
+                        reason: *id009
+                      required:
+                      - routeCode
+                      - destination
+                      - scheduledServiceTimeS
+                      - estimatedArrivalSimMs
+                      - method
+                      - reason
+                      additionalProperties: false
+                    minItems: 0
+                    maxItems: 200
+                required:
+                - mode
+                - stopId
+                - generatedAtUtc
+                - serviceDate
+                - simTimeMs
+                - arrivals
+                additionalProperties: false
+        '400':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '401':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '403':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '413':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '429':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '503':
+          description: Problem details
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      x-contract-status: proposed
+      security: []
+components:
+  responses:
+    NetworkImportStatus:
+      description: Current import preview
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [id, status, lineCount, notices]
+            properties:
+              id: {type: string, format: uuid}
+              status: {type: string, enum: [pending, ready, rejected, confirmed]}
+              sourceSha256: {type: [string, 'null']}
+              lineCount: {type: integer}
+              error: {type: [string, 'null']}
+              versionId: {type: [string, 'null'], format: uuid}
+              notices:
+                type: array
+                items:
+                  type: object
+                  required: [code, severity, count]
+                  properties:
+                    code: {type: string}
+                    severity: {type: string}
+                    count: {type: integer}
+  parameters:
+    NetworkPageLimit:
+      name: limit
+      in: query
+      schema: {type: integer, minimum: 1, maximum: 100, default: 100}
+    NetworkPageOffset:
+      name: offset
+      in: query
+      schema: {type: integer, minimum: 0, default: 0}
+  schemas:
+    ImportedLinePattern:
+      type: object
+      required: [id, direction, destination, shapeId, stops, coordinates]
+      properties:
+        id: {type: string, format: uuid}
+        direction: {type: [string, 'null']}
+        destination: {type: [string, 'null']}
+        shapeId: {type: [string, 'null']}
+        coordinates:
+          type: [array, 'null']
+          description: Qualified GTFS LineString coordinates in longitude and latitude order
+          items:
+            type: array
+            minItems: 2
+            maxItems: 2
+            items: {type: number}
+        stops:
+          type: array
+          items:
+            type: object
+            required: [id, patternStopId, sequence, name, lat, lon, pickup, dropoff]
+            properties:
+              id: {type: string}
+              patternStopId: {type: string, format: uuid, description: Stable pattern occurrence identity shared with operational projections}
+              sequence: {type: integer, minimum: 1}
+              name: {type: string}
+              lat: {type: [number, 'null']}
+              lon: {type: [number, 'null']}
+              pickup: {type: integer}
+              dropoff: {type: integer}
+    NetworkCatalogueVersion:
+      type: object
+      additionalProperties: false
+      required: [id, sourceKey, name, version, sourceSha256, lineCount]
+      properties:
+        id: {type: string, format: uuid}
+        sourceKey: {type: string}
+        name: {type: string}
+        version: {type: integer, minimum: 1}
+        sourceSha256: {type: string, pattern: '^[0-9a-f]{64}$'}
+        lineCount: {type: integer, minimum: 1}
+        serviceStart: {type: [string, 'null'], format: date}
+        serviceEnd: {type: [string, 'null'], format: date}
+    NetworkCatalogueLine:
+      type: object
+      additionalProperties: false
+      required: [id, sourceRouteId, publicCode, name]
+      properties:
+        id: {type: string, format: uuid}
+        sourceRouteId: {type: string}
+        publicCode: {type: string}
+        name: {type: string}
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title: &id011
+          type: string
+          maxLength: 512
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail: *id011
+        code: &id012
+          type: string
+          minLength: 1
+          maxLength: 160
+        requestId: *id012
+        retryable: &id020
+          type: boolean
+        expectedSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        violations:
+          type: array
+          items:
+            type: object
+            properties:
+              field: *id011
+              code: *id012
+              message: *id011
+            required:
+            - field
+            - code
+            - message
+            additionalProperties: false
+          minItems: 0
+          maxItems: 100
+      required:
+      - type
+      - title
+      - status
+      - detail
+      - code
+      - requestId
+      - retryable
+      additionalProperties: true
+    PlanVersion:
+      type: object
+      properties:
+        id: &id013
+          type: string
+          format: uuid
+        planId: *id013
+        networkVersionId: *id013
+        versionNo:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        status:
+          type: string
+          enum:
+          - DRAFT
+          - UNDER_REVIEW
+          - APPROVED
+          - PUBLISHED
+          - ARCHIVED
+        snapshotSha256:
+          anyOf:
+          - &id016
+            type: string
+            pattern: ^[a-f0-9]{64}$
+          - type: 'null'
+        validationStatus: &id014
+          type: string
+          enum:
+          - PASS
+          - FAIL
+          - INCOMPLETE
+      required:
+      - id
+      - planId
+      - networkVersionId
+      - versionNo
+      - revision
+      - status
+      - snapshotSha256
+      - validationStatus
+      additionalProperties: false
+    ValidationReport:
+      type: object
+      properties:
+        validatedRevision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        status: *id014
+        issues:
+          type: array
+          items:
+            type: object
+            properties:
+              code: *id012
+              severity:
+                type: string
+                enum:
+                - ERROR
+                - WARNING
+                - INFO
+              entityId:
+                anyOf:
+                - *id013
+                - type: 'null'
+              message: *id011
+            required:
+            - code
+            - severity
+            - entityId
+            - message
+            additionalProperties: false
+          minItems: 0
+          maxItems: 1000
+      required:
+      - validatedRevision
+      - status
+      - issues
+      additionalProperties: false
+    Run:
+      type: object
+      properties:
+        id: *id013
+        purpose:
+          type: string
+          enum:
+          - OPERATIONAL
+          - EXPERIMENTAL
+          - IMPORTED_HISTORY
+        planVersionId: *id013
+        scenarioVersionId:
+          anyOf:
+          - *id013
+          - type: 'null'
+        status: &id018
+          type: string
+          enum:
+          - CREATED
+          - INITIALIZING
+          - RUNNING
+          - PAUSED
+          - FINALIZING
+          - VALIDATING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        attemptId:
+          anyOf:
+          - *id013
+          - type: 'null'
+        simTimeMs:
+          anyOf:
+          - &id017
+            type: integer
+            minimum: 0
+            maximum: 9007199254740991
+          - type: 'null'
+        horizonMs:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        policyVersion:
+          type: string
+          enum:
+          - fixed
+          - no_eta
+          - predictive
+        archiveStatus:
+          type: string
+          enum:
+          - PENDING
+          - COMPLETE
+          - PARTIAL
+          - UNAVAILABLE
+        validationStatus: *id014
+        pendingCommandId:
+          anyOf:
+          - *id013
+          - type: 'null'
+        failureCode: &id015
+          anyOf:
+          - *id011
+          - type: 'null'
+      required:
+      - id
+      - purpose
+      - planVersionId
+      - scenarioVersionId
+      - status
+      - revision
+      - attemptId
+      - simTimeMs
+      - horizonMs
+      - policyVersion
+      - archiveStatus
+      - validationStatus
+      - pendingCommandId
+      - failureCode
+      additionalProperties: false
+    Command:
+      type: object
+      properties:
+        id: *id013
+        runId: *id013
+        kind:
+          type: string
+          enum:
+          - PAUSE
+          - RESUME
+          - CANCEL
+        deliveryState:
+          type: string
+          enum:
+          - PENDING
+          - DELIVERING
+          - ACKNOWLEDGED
+          - FAILED
+          - CANCELLED
+        applicationState:
+          type: string
+          enum:
+          - PENDING
+          - APPLIED
+          - REJECTED
+        reason: *id015
+      required:
+      - id
+      - runId
+      - kind
+      - deliveryState
+      - applicationState
+      - reason
+      additionalProperties: false
+    OptimizationJob:
+      type: object
+      properties:
+        id: *id013
+        status:
+          type: string
+          enum:
+          - QUEUED
+          - RUNNING
+          - COMPLETED
+          - FAILED
+          - CANCELLED
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        problemSha256: *id016
+        solverResult:
+          anyOf:
+          - type: object
+            properties:
+              solverStatus: &id026
+                type: string
+                enum:
+                - OPTIMAL
+                - FEASIBLE
+                - INFEASIBLE
+                - UNKNOWN
+                - MODEL_INVALID
+              solverVersion: *id012
+              objectiveValue:
+                anyOf:
+                - type: number
+                - type: 'null'
+              bestBound:
+                anyOf:
+                - type: number
+                - type: 'null'
+              objectiveScale:
+                anyOf:
+                - *id011
+                - type: 'null'
+              wallDurationMs: *id017
+              resultSha256:
+                anyOf:
+                - *id016
+                - type: 'null'
+            required:
+            - solverStatus
+            - solverVersion
+            - objectiveValue
+            - bestBound
+            - objectiveScale
+            - wallDurationMs
+            - resultSha256
+            additionalProperties: false
+          - type: 'null'
+        candidateIds:
+          type: array
+          items: *id013
+          minItems: 0
+          maxItems: 100
+        failureCode: *id015
+      required:
+      - id
+      - status
+      - revision
+      - problemSha256
+      - solverResult
+      - candidateIds
+      - failureCode
+      additionalProperties: false
+    Snapshot:
+      type: object
+      properties:
+        schemaVersion:
+          const: 1
+        runId: *id013
+        streamEpoch: *id013
+        revision:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        simTimeMs: *id017
+        status: *id018
+        availability:
+          type: string
+          enum: [STARTING, READY, STALE, UNAVAILABLE, ENDED]
+        generatedAtUtc: &id019
+          type: string
+          format: date-time
+        vehicles:
+          type: array
+          items:
+            type: object
+            properties:
+              vehicleInstanceId: *id013
+              tripExecutionId:
+                anyOf:
+                - *id013
+                - type: 'null'
+              patternId:
+                anyOf:
+                - *id013
+                - type: 'null'
+              physicalBus: {type: string}
+              line: {type: string}
+              direction: {type: string}
+              position: &id021
+                type: object
+                properties:
+                  longitude:
+                    type: number
+                    minimum: -180
+                    maximum: 180
+                  latitude:
+                    type: number
+                    minimum: -90
+                    maximum: 90
+                required:
+                - longitude
+                - latitude
+                additionalProperties: false
+              speedMps:
+                type: number
+                minimum: 0
+              occupancy:
+                anyOf:
+                - type: integer
+                  minimum: 0
+                  maximum: 9007199254740991
+                - type: 'null'
+              capacity:
+                type: integer
+                minimum: 1
+                maximum: 9007199254740991
+              observedSimTimeMs: *id017
+              capturedAtUtc:
+                anyOf:
+                - *id019
+                - type: 'null'
+              stale: *id020
+              nextPatternStopId:
+                anyOf:
+                - *id013
+                - type: 'null'
+              eta:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    patternStopId: *id013
+                    targetRole:
+                      type: string
+                      enum:
+                      - NEXT_STOP
+                      - TERMINAL
+                    method:
+                      type: string
+                      enum:
+                      - MODEL
+                      - HISTORICAL
+                      - UNAVAILABLE
+                    estimatedArrivalMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                    issuedClockMs: *id017
+                    reason: *id015
+                  required:
+                  - patternStopId
+                  - targetRole
+                  - method
+                  - estimatedArrivalMs
+                  - issuedClockMs
+                  - reason
+                  additionalProperties: false
+                minItems: 0
+                maxItems: 2
+            required:
+            - vehicleInstanceId
+            - tripExecutionId
+            - patternId
+            - physicalBus
+            - line
+            - direction
+            - position
+            - speedMps
+            - occupancy
+            - capacity
+            - observedSimTimeMs
+            - capturedAtUtc
+            - stale
+            - nextPatternStopId
+            - eta
+            additionalProperties: false
+          minItems: 0
+          maxItems: 1000
+      required:
+      - schemaVersion
+      - runId
+      - streamEpoch
+      - revision
+      - simTimeMs
+      - status
+      - availability
+      - generatedAtUtc
+      - vehicles
+      additionalProperties: false
+    EventBatch:
+      type: object
+      properties:
+        schemaVersion:
+          const: 1
+        runId: *id013
+        attemptId: *id013
+        firstSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        lastSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        batchSha256: *id016
+        events:
+          type: array
+          items:
+            oneOf:
+            - type: object
+              properties:
+                schemaVersion: &id022
+                  const: 1
+                runId: *id013
+                attemptId: *id013
+                eventId: &id023
+                  type: string
+                  maxLength: 150
+                source: &id024
+                  const: SUMO
+                sequence: &id025
+                  type: integer
+                  minimum: 1
+                  maximum: 9007199254740991
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: VEHICLE_OBSERVATION
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id013
+                    tripExecutionId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    patternId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    position: *id021
+                    speedMps:
+                      type: number
+                      minimum: 0
+                    occupancy:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 10000
+                      - type: 'null'
+                    capacity:
+                      type: integer
+                      minimum: 1
+                      maximum: 10000
+                    nextPatternStopId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    operationalState:
+                      type: string
+                      enum:
+                      - AT_TERMINAL
+                      - IN_SERVICE
+                      - RETURNING
+                      - OFFLINE
+                      - BREAKDOWN
+                    qualityFlags:
+                      type: array
+                      items: *id011
+                      minItems: 0
+                      maxItems: 32
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternId
+                  - position
+                  - speedMps
+                  - occupancy
+                  - capacity
+                  - nextPatternStopId
+                  - operationalState
+                  - qualityFlags
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id022
+                runId: *id013
+                attemptId: *id013
+                eventId: *id023
+                source: *id024
+                sequence: *id025
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: STOP_EVENT
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id013
+                    tripExecutionId: *id013
+                    patternStopId: *id013
+                    patternId: *id013
+                    eventType:
+                      type: string
+                      enum:
+                      - ARRIVAL
+                      - DEPARTURE
+                    sourceStopIndex:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    scheduledTimeS:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    qualityFlags:
+                      type: array
+                      items: *id011
+                      minItems: 0
+                      maxItems: 32
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - patternId
+                  - eventType
+                  - sourceStopIndex
+                  - scheduledTimeS
+                  - qualityFlags
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id022
+                runId: *id013
+                attemptId: *id013
+                eventId: *id023
+                source: *id024
+                sequence: *id025
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: PASSENGER_SERVICE_EVENT
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id013
+                    tripExecutionId: *id013
+                    patternStopId: *id013
+                    stopEventId:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    boarded:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    alighted:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                    denied:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    occupancyBefore:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    occupancyAfter:
+                      anyOf:
+                      - type: integer
+                        minimum: 0
+                        maximum: 9007199254740991
+                      - type: 'null'
+                    demandSource:
+                      type: string
+                      enum:
+                      - SYNTHETIC
+                    serviceOrdinal:
+                      type: integer
+                      minimum: 0
+                      maximum: 9007199254740991
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - stopEventId
+                  - boarded
+                  - alighted
+                  - denied
+                  - occupancyBefore
+                  - occupancyAfter
+                  - demandSource
+                  - serviceOrdinal
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id022
+                runId: *id013
+                attemptId: *id013
+                eventId: *id023
+                source: *id024
+                sequence: *id025
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: ETA_ESTIMATE
+                payload:
+                  type: object
+                  properties:
+                    vehicleInstanceId: *id013
+                    tripExecutionId: *id013
+                    patternStopId: *id013
+                    targetRole:
+                      type: string
+                      enum:
+                      - NEXT_STOP
+                      - TERMINAL
+                    modelReferenceId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    sourceMethod:
+                      type: string
+                      enum:
+                      - MODEL
+                      - HISTORICAL
+                      - UNAVAILABLE
+                    featureClockMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                    issuedClockMs: *id017
+                    estimatedArrivalMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                    expiresAtSimMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                    status:
+                      type: string
+                      enum:
+                      - ACCEPTED
+                      - REJECTED
+                      - UNAVAILABLE
+                    reason: *id015
+                    featureSchemaVersion:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    featureArtifactRef:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    rawPredictionS:
+                      anyOf:
+                      - type: number
+                        minimum: 0
+                      - type: 'null'
+                    uncertaintyMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                  required:
+                  - vehicleInstanceId
+                  - tripExecutionId
+                  - patternStopId
+                  - targetRole
+                  - modelReferenceId
+                  - sourceMethod
+                  - featureClockMs
+                  - issuedClockMs
+                  - estimatedArrivalMs
+                  - expiresAtSimMs
+                  - status
+                  - reason
+                  - featureSchemaVersion
+                  - featureArtifactRef
+                  - rawPredictionS
+                  - uncertaintyMs
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id022
+                runId: *id013
+                attemptId: *id013
+                eventId: *id023
+                source: *id024
+                sequence: *id025
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: CONTROL_EVALUATION
+                payload:
+                  type: object
+                  properties:
+                    policyVersion: *id012
+                    trigger: *id012
+                    tripExecutionId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    eligible: *id020
+                    reason: *id015
+                    evidenceEventIds:
+                      type: array
+                      items: *id011
+                      minItems: 0
+                      maxItems: 100
+                    solverStatus:
+                      anyOf:
+                      - *id026
+                      - type: 'null'
+                    objectiveProxy:
+                      anyOf:
+                      - type: number
+                      - type: 'null'
+                    proposedHoldMs:
+                      anyOf:
+                      - *id017
+                      - type: 'null'
+                    decision:
+                      type: string
+                      enum:
+                      - NO_ACTION
+                      - RECOMMEND
+                      - EXPERIMENTAL_ACTION
+                    applied: *id020
+                    appliedCommandId:
+                      anyOf:
+                      - *id013
+                      - type: 'null'
+                    evaluationVersion: *id012
+                  required:
+                  - policyVersion
+                  - trigger
+                  - tripExecutionId
+                  - eligible
+                  - reason
+                  - evidenceEventIds
+                  - solverStatus
+                  - objectiveProxy
+                  - proposedHoldMs
+                  - decision
+                  - applied
+                  - appliedCommandId
+                  - evaluationVersion
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+            - type: object
+              properties:
+                schemaVersion: *id022
+                runId: *id013
+                attemptId: *id013
+                eventId: *id023
+                source: *id024
+                sequence: *id025
+                simTimeMs: *id017
+                availableClockMs: *id017
+                capturedAtUtc: *id019
+                payloadSha256: *id016
+                kind:
+                  const: ENGINE_EVENT
+                payload:
+                  type: object
+                  properties:
+                    eventType: *id012
+                    severity:
+                      type: string
+                      enum:
+                      - INFO
+                      - WARNING
+                      - ERROR
+                    engineState:
+                      anyOf:
+                      - *id018
+                      - type: 'null'
+                    code:
+                      anyOf:
+                      - *id011
+                      - type: 'null'
+                    message: *id011
+                  required:
+                  - eventType
+                  - severity
+                  - engineState
+                  - code
+                  - message
+                  additionalProperties: false
+              required:
+              - schemaVersion
+              - runId
+              - attemptId
+              - eventId
+              - source
+              - sequence
+              - simTimeMs
+              - availableClockMs
+              - capturedAtUtc
+              - payloadSha256
+              - kind
+              - payload
+              additionalProperties: false
+          minItems: 1
+          maxItems: 250
+      required:
+      - schemaVersion
+      - runId
+      - attemptId
+      - firstSequence
+      - lastSequence
+      - batchSha256
+      - events
+      additionalProperties: false
+    BatchReceipt:
+      type: object
+      properties:
+        runId: *id013
+        attemptId: *id013
+        firstSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        lastSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        batchSha256: *id016
+        eventCount:
+          type: integer
+          minimum: 1
+          maximum: 250
+        ackThroughSequence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        persistedAtUtc: *id019
+      required:
+      - runId
+      - attemptId
+      - firstSequence
+      - lastSequence
+      - batchSha256
+      - eventCount
+      - ackThroughSequence
+      - persistedAtUtc
+      additionalProperties: false
+    WorkerStatus:
+      type: object
+      properties:
+        statusSequence:
+          type: integer
+          minimum: 1
+          maximum: 9007199254740991
+        state: *id018
+        simTimeMs:
+          anyOf:
+          - *id017
+          - type: 'null'
+        processTerminated: *id020
+        heartbeatAtUtc: *id019
+        commandOutcome:
+          anyOf:
+          - type: object
+            properties:
+              commandId: *id013
+              applicationState:
+                type: string
+                enum:
+                - APPLIED
+                - REJECTED
+              reason: *id015
+            required:
+            - commandId
+            - applicationState
+            - reason
+            additionalProperties: false
+          - type: 'null'
+      required:
+      - statusSequence
+      - state
+      - simTimeMs
+      - processTerminated
+      - heartbeatAtUtc
+      - commandOutcome
+      additionalProperties: false
+    CommandReceipt:
+      type: object
+      properties:
+        commandId: *id013
+        receiptState:
+          type: string
+          enum:
+          - ACCEPTED
+          - ALREADY_ACCEPTED
+        receivedAtUtc: *id019
+      required:
+      - commandId
+      - receiptState
+      - receivedAtUtc
+      additionalProperties: false
+    Finalization:
+      type: object
+      properties:
+        finalSequence:
+          type: integer
+          minimum: 0
+          maximum: 9007199254740991
+        countsByKind:
+          type: object
+          properties:
+            VEHICLE_OBSERVATION:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            STOP_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            PASSENGER_SERVICE_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            ETA_ESTIMATE:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            CONTROL_EVALUATION:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+            ENGINE_EVENT:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+          - VEHICLE_OBSERVATION
+          - STOP_EVENT
+          - PASSENGER_SERVICE_EVENT
+          - ETA_ESTIMATE
+          - CONTROL_EVALUATION
+          - ENGINE_EVENT
+          additionalProperties: false
+        manifest: &id027
+          type: object
+          properties:
+            artifactId: *id013
+            sha256: *id016
+            sizeBytes:
+              type: integer
+              minimum: 0
+              maximum: 9007199254740991
+          required:
+          - artifactId
+          - sha256
+          - sizeBytes
+          additionalProperties: false
+        archive: *id027
+        exitCode:
+          type: integer
+          minimum: -255
+          maximum: 255
+        processTerminated: *id020
+      required:
+      - finalSequence
+      - countsByKind
+      - manifest
+      - archive
+      - exitCode
+      - processTerminated
+      additionalProperties: false
+  securitySchemes:
+    staffSession:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+    serviceBearer:
+      type: http
+      scheme: bearer
+    attemptToken:
+      type: apiKey
+      in: header
+      name: X-Execution-Token

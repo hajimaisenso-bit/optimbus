@@ -1,0 +1,115 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+details {
+  position: relative;
+}
+
+summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 14px;
+  gap: 1px 10px;
+  align-items: center;
+  padding: 6px 11px;
+  min-height: 42px;
+  border: 1px solid var(--ct-border);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-surface);
+  cursor: pointer;
+  list-style: none;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:hover {
+  border-color: var(--ct-border-strong);
+  background: var(--ct-surface-subtle);
+}
+
+details[open] summary {
+  border-color: var(--ct-ink-muted);
+}
+
+summary:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--ct-info);
+  outline-offset: 2px;
+}
+
+.caption {
+  font-size: .66rem;
+  font-weight: 700;
+  letter-spacing: .03em;
+  text-transform: uppercase;
+  color: var(--ct-ink-muted);
+}
+
+.value {
+  font-size: .8rem;
+  font-weight: 650;
+  color: var(--ct-ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chevron {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  justify-self: center;
+  width: 7px;
+  height: 7px;
+  border-right: 1.8px solid var(--ct-ink-muted);
+  border-bottom: 1.8px solid var(--ct-ink-muted);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform 140ms ease;
+}
+
+details[open] .chevron {
+  transform: translateY(2px) rotate(225deg);
+}
+
+.choices {
+  position: absolute;
+  z-index: 30;
+  inset: calc(100% + 4px) 0 auto;
+  min-width: 100%;
+  max-height: min(44vh, 18rem);
+  overflow: auto;
+  padding: 4px;
+  border: 1px solid var(--ct-border-strong);
+  border-radius: var(--ct-radius-md);
+  background: var(--ct-surface);
+  box-shadow: 0 12px 26px #20262b22;
+}
+
+button {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--ct-radius-sm);
+  background: transparent;
+  color: var(--ct-ink);
+  font: inherit;
+  font-size: .8rem;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+
+button:hover:enabled {
+  background: var(--ct-muted);
+}
+
+button[aria-pressed='true'],
+button[aria-pressed='true']:hover {
+  background: var(--ct-yellow-pale);
+  color: var(--ct-ink);
+  font-weight: 750;
+}

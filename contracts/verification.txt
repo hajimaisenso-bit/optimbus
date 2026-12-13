@@ -1,0 +1,5 @@
+Core HTTP operations: {'application': 19, 'engine': 9, 'ingestion': 5}
+YAML parse/roundtrip, component reference existence, unique operation IDs and path parameter checks: PASS.
+JSON Schema Draft 2020-12 schema checks: PASS.
+Batch and delta examples: PASS; invalid longitude rejected.
+No full OpenAPI validator installed; no live server, Postman, cross-language JCS or database behavior tested.

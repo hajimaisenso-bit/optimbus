@@ -1,0 +1,19 @@
+{
+  "name": "casatransit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "npm --prefix frontend install --no-audit --no-fund",
+    "build:frontend": "npm --prefix frontend run build",
+    "build": "npm run build:frontend",
+    "dev": "node server.mjs",
+    "start": "node server.mjs",
+    "lint": "./frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.app.json"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "http-proxy-middleware": "^3.0.3",
+    "ws": "^8.18.0"
+  }
+}

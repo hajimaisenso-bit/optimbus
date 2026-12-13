@@ -1,0 +1,1073 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "runId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "attemptId": {
+      "type": "string",
+      "format": "uuid"
+    },
+    "firstSequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "lastSequence": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "batchSha256": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "VEHICLE_OBSERVATION"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "vehicleInstanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tripExecutionId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "patternId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "position": {
+                    "type": "object",
+                    "properties": {
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      },
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      }
+                    },
+                    "required": [
+                      "longitude",
+                      "latitude"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "speedMps": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "occupancy": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "capacity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000
+                  },
+                  "nextPatternStopId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "operationalState": {
+                    "type": "string",
+                    "enum": [
+                      "AT_TERMINAL",
+                      "IN_SERVICE",
+                      "RETURNING",
+                      "OFFLINE",
+                      "BREAKDOWN"
+                    ]
+                  },
+                  "qualityFlags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "minItems": 0,
+                    "maxItems": 32
+                  }
+                },
+                "required": [
+                  "vehicleInstanceId",
+                  "tripExecutionId",
+                  "patternId",
+                  "position",
+                  "speedMps",
+                  "occupancy",
+                  "capacity",
+                  "nextPatternStopId",
+                  "operationalState",
+                  "qualityFlags"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "STOP_EVENT"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "vehicleInstanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tripExecutionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "patternStopId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "patternId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "eventType": {
+                    "type": "string",
+                    "enum": [
+                      "ARRIVAL",
+                      "DEPARTURE"
+                    ]
+                  },
+                  "sourceStopIndex": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "scheduledTimeS": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "qualityFlags": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "minItems": 0,
+                    "maxItems": 32
+                  }
+                },
+                "required": [
+                  "vehicleInstanceId",
+                  "tripExecutionId",
+                  "patternStopId",
+                  "patternId",
+                  "eventType",
+                  "sourceStopIndex",
+                  "scheduledTimeS",
+                  "qualityFlags"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "PASSENGER_SERVICE_EVENT"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "vehicleInstanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tripExecutionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "patternStopId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "stopEventId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "boarded": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "alighted": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "denied": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "occupancyBefore": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "occupancyAfter": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "demandSource": {
+                    "type": "string",
+                    "enum": [
+                      "SYNTHETIC"
+                    ]
+                  },
+                  "serviceOrdinal": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                },
+                "required": [
+                  "vehicleInstanceId",
+                  "tripExecutionId",
+                  "patternStopId",
+                  "stopEventId",
+                  "boarded",
+                  "alighted",
+                  "denied",
+                  "occupancyBefore",
+                  "occupancyAfter",
+                  "demandSource",
+                  "serviceOrdinal"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "ETA_ESTIMATE"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "vehicleInstanceId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "tripExecutionId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "patternStopId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "targetRole": {
+                    "type": "string",
+                    "enum": [
+                      "NEXT_STOP",
+                      "TERMINAL"
+                    ]
+                  },
+                  "modelReferenceId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "sourceMethod": {
+                    "type": "string",
+                    "enum": [
+                      "MODEL",
+                      "HISTORICAL",
+                      "UNAVAILABLE"
+                    ]
+                  },
+                  "featureClockMs": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "issuedClockMs": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "estimatedArrivalMs": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "expiresAtSimMs": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "ACCEPTED",
+                      "REJECTED",
+                      "UNAVAILABLE"
+                    ]
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "featureSchemaVersion": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "featureArtifactRef": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "rawPredictionS": {
+                    "anyOf": [
+                      {
+                        "type": "number",
+                        "minimum": 0
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "uncertaintyMs": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "vehicleInstanceId",
+                  "tripExecutionId",
+                  "patternStopId",
+                  "targetRole",
+                  "modelReferenceId",
+                  "sourceMethod",
+                  "featureClockMs",
+                  "issuedClockMs",
+                  "estimatedArrivalMs",
+                  "expiresAtSimMs",
+                  "status",
+                  "reason",
+                  "featureSchemaVersion",
+                  "featureArtifactRef",
+                  "rawPredictionS",
+                  "uncertaintyMs"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "CONTROL_EVALUATION"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "policyVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "trigger": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "tripExecutionId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "eligible": {
+                    "type": "boolean"
+                  },
+                  "reason": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "evidenceEventIds": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 512
+                    },
+                    "minItems": 0,
+                    "maxItems": 100
+                  },
+                  "solverStatus": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "OPTIMAL",
+                          "FEASIBLE",
+                          "INFEASIBLE",
+                          "UNKNOWN",
+                          "MODEL_INVALID"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "objectiveProxy": {
+                    "anyOf": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "proposedHoldMs": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 9007199254740991
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "decision": {
+                    "type": "string",
+                    "enum": [
+                      "NO_ACTION",
+                      "RECOMMEND",
+                      "EXPERIMENTAL_ACTION"
+                    ]
+                  },
+                  "applied": {
+                    "type": "boolean"
+                  },
+                  "appliedCommandId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "evaluationVersion": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  }
+                },
+                "required": [
+                  "policyVersion",
+                  "trigger",
+                  "tripExecutionId",
+                  "eligible",
+                  "reason",
+                  "evidenceEventIds",
+                  "solverStatus",
+                  "objectiveProxy",
+                  "proposedHoldMs",
+                  "decision",
+                  "applied",
+                  "appliedCommandId",
+                  "evaluationVersion"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "properties": {
+              "schemaVersion": {
+                "const": 1
+              },
+              "runId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "attemptId": {
+                "type": "string",
+                "format": "uuid"
+              },
+              "eventId": {
+                "type": "string",
+                "maxLength": 150
+              },
+              "source": {
+                "const": "SUMO"
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "simTimeMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "availableClockMs": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 9007199254740991
+              },
+              "capturedAtUtc": {
+                "type": "string",
+                "format": "date-time"
+              },
+              "payloadSha256": {
+                "type": "string",
+                "pattern": "^[a-f0-9]{64}$"
+              },
+              "kind": {
+                "const": "ENGINE_EVENT"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "eventType": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 160
+                  },
+                  "severity": {
+                    "type": "string",
+                    "enum": [
+                      "INFO",
+                      "WARNING",
+                      "ERROR"
+                    ]
+                  },
+                  "engineState": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "CREATED",
+                          "INITIALIZING",
+                          "RUNNING",
+                          "PAUSED",
+                          "FINALIZING",
+                          "VALIDATING",
+                          "COMPLETED",
+                          "FAILED",
+                          "CANCELLED"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "code": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 512
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 512
+                  }
+                },
+                "required": [
+                  "eventType",
+                  "severity",
+                  "engineState",
+                  "code",
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "schemaVersion",
+              "runId",
+              "attemptId",
+              "eventId",
+              "source",
+              "sequence",
+              "simTimeMs",
+              "availableClockMs",
+              "capturedAtUtc",
+              "payloadSha256",
+              "kind",
+              "payload"
+            ],
+            "additionalProperties": false
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 250
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "runId",
+    "attemptId",
+    "firstSequence",
+    "lastSequence",
+    "batchSha256",
+    "events"
+  ],
+  "additionalProperties": false
+}

@@ -1,0 +1,605 @@
+{
+  "advisoryUse": "SCIENTIFIC_EVIDENCE_ONLY",
+  "arrivalSeed": 152011,
+  "artifacts": {
+    "73A": "046ad8b86640ac38300abfd9fd0f85b392a9d373a26c31a0d4b1546ea7196ac2",
+    "73B": "8e9caa1c9980075bad4a37d73da39cb186616d11ce16a1c6cf836627cc631023",
+    "baseline_52011": "6e7648bd09abb7d7ca9760f1a8385262faa061191a5e0f20fc1e52ffb6c46096",
+    "fixed_engine": "57f0802c33242f622536348d0313d9af076d16d9b63a3fc888e4333059f460f0",
+    "observer": "ca816d0d080fbdc6d339ddde57df22a481ed323994f4d37a96e77792ab4061a1",
+    "pilot": "0d0238338b170003121dbd769a22a99f7b8059e0e5cfe2b8aee5a233e1335d3e"
+  },
+  "dispatch": "fixed",
+  "feedSha256": "dbe8bb4c8a7ed30a5cb270feb817fc7564ada205321dbe5fb246b61338a09124",
+  "holdingEnabled": false,
+  "horizonMs": 10800000,
+  "models": {
+    "next": "1c8403dccf9c77e15e6358b0f42946aa9d56e00a019fe13fd0220e06be11a1d0",
+    "terminal": "49eea23adda6a5af6c611ade42ee760b10490af357d725397859233e3a73b594"
+  },
+  "networkSha256": "2cbd6c69e30e4a4f58691f910b686970ac734f5f54c0dec86d5fe02a0e6fc338",
+  "odSeed": 252011,
+  "paceMode": "FAST",
+  "patternStops": {
+    "L033_dir0_p0": [
+      "1362274104",
+      "364551629",
+      "792695298",
+      "1874286221",
+      "1401234825",
+      "308317962",
+      "781012463",
+      "1541153011",
+      "1490205542",
+      "1087422092",
+      "304871596",
+      "926400052",
+      "970081350",
+      "611278361",
+      "1775042224",
+      "713960708",
+      "1860528998",
+      "338624407",
+      "1018714664",
+      "826671614",
+      "816376292",
+      "2039437716"
+    ],
+    "L033_dir1_p1": [
+      "517327979",
+      "277575024",
+      "936104321",
+      "1397450647",
+      "921315016",
+      "1943562265",
+      "1518366203",
+      "899767567",
+      "2100931974",
+      "1981654265",
+      "548674827",
+      "1766270611",
+      "293253235",
+      "760985625",
+      "1723749459",
+      "1933884204",
+      "1715623856",
+      "367837974",
+      "1721903218",
+      "674773693",
+      "791950162",
+      "171431559"
+    ],
+    "L082_dir0_p2": [
+      "1274578048",
+      "1493769965",
+      "2070149411",
+      "2054019506",
+      "539310551",
+      "630818884",
+      "1305461356",
+      "1025118623",
+      "1676921879",
+      "995217808",
+      "512932725",
+      "2137695487",
+      "1541153011",
+      "117310092",
+      "1490205542",
+      "1087422092",
+      "304871596",
+      "926400052",
+      "611278361",
+      "1775042224",
+      "713960708",
+      "1860528998",
+      "338624407",
+      "1018714664",
+      "816376292",
+      "2039437716"
+    ],
+    "L082_dir1_p3": [
+      "517327979",
+      "277575024",
+      "936104321",
+      "1397450647",
+      "921315016",
+      "1943562265",
+      "1518366203",
+      "899767567",
+      "2100931974",
+      "548674827",
+      "1766270611",
+      "293253235",
+      "760985625",
+      "1723749459",
+      "1933884204",
+      "1951961248",
+      "405994986",
+      "629933007",
+      "50815816",
+      "356440512",
+      "1013798658",
+      "539717819",
+      "471869576",
+      "2079576141",
+      "1103935996",
+      "1411846258",
+      "1014752511"
+    ],
+    "L139_dir0_p4": [
+      "1642357490",
+      "1033375046",
+      "1549641520",
+      "1120651738",
+      "2086180681",
+      "384754962",
+      "1968414719",
+      "1464784130",
+      "1952999568",
+      "135069643",
+      "362996905",
+      "611278361",
+      "1775042224",
+      "713960708",
+      "1860528998",
+      "338624407",
+      "1018714664",
+      "826671614",
+      "816376292",
+      "2039437716",
+      "51673119",
+      "1689683378",
+      "1559494332",
+      "129657972"
+    ],
+    "L139_dir1_p7": [
+      "129657972",
+      "1999515267",
+      "701955149",
+      "977694784",
+      "517327979",
+      "277575024",
+      "936104321",
+      "1397450647",
+      "921315016",
+      "1943562265",
+      "1518366203",
+      "899767567",
+      "2100931974",
+      "1241479574",
+      "162330996",
+      "24476367",
+      "1093235997",
+      "533176192",
+      "1959495437",
+      "124485686",
+      "474285381",
+      "1746046319",
+      "1033375046",
+      "1642357490"
+    ]
+  },
+  "physicalCommandsEnabled": false,
+  "purpose": "EXPERIMENTAL",
+  "runnerSha256": "7dfc563b270811e25950085cd2ffb20e6bccfe364fa6ef8193a60751af066ee4",
+  "runtime": {
+    "eclipse-sumo": "1.28.0",
+    "fastapi": "0.128.2",
+    "httpx": "0.28.1",
+    "numpy": "2.4.6",
+    "ortools": "9.15.6755",
+    "pandas": "3.0.3",
+    "pydantic": "2.13.5",
+    "sumo-data": "1.28.0",
+    "sumolib": "1.28.0",
+    "traci": "1.28.0",
+    "uvicorn": "0.48.0",
+    "xgboost": "3.4.1"
+  },
+  "scenario": {
+    "edge_id": "41830789#0",
+    "end_s": 2400,
+    "speed_m_s": 2.0,
+    "start_s": 1800
+  },
+  "scenarioVersionId": "73b52011-0000-4000-8000-000000000001",
+  "scientificExperimentId": "73B_52011_858c6cddcbf0",
+  "seed": 52011,
+  "serviceDate": "2026-05-11",
+  "serviceOriginSeconds": 25200,
+  "serviceTimeZone": "Africa/Casablanca",
+  "sumoConfigSha256": "9420020c298c309d2e767334de143403abe5d417f85660f90c3675c100311b9b",
+  "syntheticPassengerDemand": true,
+  "telemetryIntervalMs": 5000,
+  "trips": {
+    "BUS_L033_0_0": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4021",
+      "vehicle": "FLEET_L033_000"
+    },
+    "BUS_L033_0_14": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4023",
+      "vehicle": "FLEET_L033_010"
+    },
+    "BUS_L033_0_17": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4024",
+      "vehicle": "FLEET_L033_014"
+    },
+    "BUS_L033_0_25": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4025",
+      "vehicle": "FLEET_L033_019"
+    },
+    "BUS_L033_0_30": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4026",
+      "vehicle": "FLEET_L033_023"
+    },
+    "BUS_L033_0_33": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4027",
+      "vehicle": "FLEET_L033_028"
+    },
+    "BUS_L033_0_42": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4028",
+      "vehicle": "FLEET_L033_035"
+    },
+    "BUS_L033_0_48": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4029",
+      "vehicle": "FLEET_L033_041"
+    },
+    "BUS_L033_0_55": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4030",
+      "vehicle": "FLEET_L033_004"
+    },
+    "BUS_L033_0_63": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4031",
+      "vehicle": "FLEET_L033_009"
+    },
+    "BUS_L033_0_7": {
+      "direction": "0",
+      "line": "L033",
+      "scientificPattern": "L033_dir0_p0",
+      "sourceTripId": "L033_0_WEEKDAY_20260507-LJ767-48633-4022",
+      "vehicle": "FLEET_L033_006"
+    },
+    "BUS_L033_1_10": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4162",
+      "vehicle": "FLEET_L033_009"
+    },
+    "BUS_L033_1_18": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4163",
+      "vehicle": "FLEET_L033_015"
+    },
+    "BUS_L033_1_26": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4164",
+      "vehicle": "FLEET_L033_020"
+    },
+    "BUS_L033_1_28": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4165",
+      "vehicle": "FLEET_L033_024"
+    },
+    "BUS_L033_1_34": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4166",
+      "vehicle": "FLEET_L033_029"
+    },
+    "BUS_L033_1_4": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4161",
+      "vehicle": "FLEET_L033_004"
+    },
+    "BUS_L033_1_41": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4167",
+      "vehicle": "FLEET_L033_033"
+    },
+    "BUS_L033_1_47": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4168",
+      "vehicle": "FLEET_L033_038"
+    },
+    "BUS_L033_1_53": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4169",
+      "vehicle": "FLEET_L033_042"
+    },
+    "BUS_L033_1_57": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4170",
+      "vehicle": "FLEET_L033_047"
+    },
+    "BUS_L033_1_62": {
+      "direction": "1",
+      "line": "L033",
+      "scientificPattern": "L033_dir1_p1",
+      "sourceTripId": "L033_1_WEEKDAY_20260507-LJ767-48633-4171",
+      "vehicle": "FLEET_L033_050"
+    },
+    "BUS_L082_0_1": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7515",
+      "vehicle": "FLEET_L082_001"
+    },
+    "BUS_L082_0_15": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7517",
+      "vehicle": "FLEET_L082_011"
+    },
+    "BUS_L082_0_16": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7518",
+      "vehicle": "FLEET_L082_016"
+    },
+    "BUS_L082_0_24": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7519",
+      "vehicle": "FLEET_L082_021"
+    },
+    "BUS_L082_0_31": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7520",
+      "vehicle": "FLEET_L082_025"
+    },
+    "BUS_L082_0_37": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7521",
+      "vehicle": "FLEET_L082_032"
+    },
+    "BUS_L082_0_44": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7522",
+      "vehicle": "FLEET_L082_037"
+    },
+    "BUS_L082_0_49": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7523",
+      "vehicle": "FLEET_L082_043"
+    },
+    "BUS_L082_0_59": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7524",
+      "vehicle": "FLEET_L082_049"
+    },
+    "BUS_L082_0_6": {
+      "direction": "0",
+      "line": "L082",
+      "scientificPattern": "L082_dir0_p2",
+      "sourceTripId": "L082_0_WEEKDAY_20260507-LJ767-48682-7516",
+      "vehicle": "FLEET_L082_007"
+    },
+    "BUS_L082_1_12": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7636",
+      "vehicle": "FLEET_L082_012"
+    },
+    "BUS_L082_1_21": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7637",
+      "vehicle": "FLEET_L082_018"
+    },
+    "BUS_L082_1_27": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7638",
+      "vehicle": "FLEET_L082_026"
+    },
+    "BUS_L082_1_35": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7639",
+      "vehicle": "FLEET_L082_030"
+    },
+    "BUS_L082_1_39": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7640",
+      "vehicle": "FLEET_L082_034"
+    },
+    "BUS_L082_1_46": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7641",
+      "vehicle": "FLEET_L082_039"
+    },
+    "BUS_L082_1_5": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7635",
+      "vehicle": "FLEET_L082_005"
+    },
+    "BUS_L082_1_51": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7642",
+      "vehicle": "FLEET_L082_044"
+    },
+    "BUS_L082_1_56": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7643",
+      "vehicle": "FLEET_L082_048"
+    },
+    "BUS_L082_1_64": {
+      "direction": "1",
+      "line": "L082",
+      "scientificPattern": "L082_dir1_p3",
+      "sourceTripId": "L082_1_WEEKDAY_20260507-LJ767-48682-7644",
+      "vehicle": "FLEET_L082_051"
+    },
+    "BUS_L139_0_13": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2509",
+      "vehicle": "FLEET_L139_013"
+    },
+    "BUS_L139_0_23": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2510",
+      "vehicle": "FLEET_L139_022"
+    },
+    "BUS_L139_0_3": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2508",
+      "vehicle": "FLEET_L139_002"
+    },
+    "BUS_L139_0_32": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2511",
+      "vehicle": "FLEET_L139_003"
+    },
+    "BUS_L139_0_43": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2512",
+      "vehicle": "FLEET_L139_036"
+    },
+    "BUS_L139_0_52": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2513",
+      "vehicle": "FLEET_L139_040"
+    },
+    "BUS_L139_0_61": {
+      "direction": "0",
+      "line": "L139",
+      "scientificPattern": "L139_dir0_p4",
+      "sourceTripId": "L139_0_WEEKDAY_20260507-LJ685-48739-2514",
+      "vehicle": "FLEET_L139_046"
+    },
+    "BUS_L139_1_19": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2585",
+      "vehicle": "FLEET_L139_017"
+    },
+    "BUS_L139_1_29": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2586",
+      "vehicle": "FLEET_L139_027"
+    },
+    "BUS_L139_1_40": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2587",
+      "vehicle": "FLEET_L139_031"
+    },
+    "BUS_L139_1_50": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2588",
+      "vehicle": "FLEET_L139_045"
+    },
+    "BUS_L139_1_60": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2589",
+      "vehicle": "FLEET_L139_002"
+    },
+    "BUS_L139_1_8": {
+      "direction": "1",
+      "line": "L139",
+      "scientificPattern": "L139_dir1_p7",
+      "sourceTripId": "L139_1_WEEKDAY_20260507-LJ685-48739-2584",
+      "vehicle": "FLEET_L139_008"
+    }
+  },
+  "unavailablePatterns": {
+    "L139_dir0_p5": "No verified fleet trip assigned",
+    "L139_dir1_p6": "No verified fleet trip assigned"
+  }
+}
